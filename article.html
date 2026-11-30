@@ -73,6 +73,9 @@
             width: 100%;
             overflow-x: auto;
         }
+        .teal-card-gradient {
+            background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+        }
     </style>
 </head>
 <body class="flex flex-col min-h-screen text-slate-800">
@@ -135,29 +138,149 @@
                 </div>
             </div>
 
-            <!-- DIRECTORY HIGHLIGHTS: ROTASI ACAK HOTELS, VILLAS & EXPERIENCES -->
-            <div class="mt-12 pt-8 border-t border-slate-100 space-y-5">
-                <div class="flex items-center justify-between gap-4 flex-wrap">
-                    <div>
-                        <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600">Handpicked Stays &amp; Tours</span>
-                        <h3 class="font-extrabold text-lg text-slate-900">Featured Hotels, Villas &amp; Activities</h3>
-                    </div>
-                    <a href="./index.html" class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
-                        <span>Explore All on Map</span>
-                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-                    </a>
-                </div>
-
-                <!-- Dynamic Randomized Directory Items Container -->
-                <div id="directoryPreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div class="col-span-full text-xs text-slate-400">Loading stays &amp; activities...</div>
-                </div>
-            </div>
-
         </article>
 
-        <!-- RELATED ARTICLES SECTION -->
-        <section class="bg-white rounded-3xl border border-slate-200/80 p-8 sm:p-10 shadow-sm space-y-6" aria-label="More Bali Guides">
+        <!-- 1. BOX KHUSUS VILLAS (4 VILLA ACAK) -->
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5" aria-label="Featured Villas">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+                <div>
+                    <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-teal-600">• Private Pool &amp; Long-Term Stay</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Featured Villas &amp; Houses</h2>
+                </div>
+                <a href="./index.html?category=villas" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200/80 transition">
+                    <span>All Villas</span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+
+            <div id="villasRandomGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="col-span-full text-xs text-slate-400">Loading villas...</div>
+            </div>
+        </section>
+
+        <!-- 2. BOX KHUSUS HOTELS (4 HOTEL ACAK) -->
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5" aria-label="Featured Hotels">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+                <div>
+                    <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600">• Short Stay &amp; Best Rates</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Featured Hotels &amp; Resorts</h2>
+                </div>
+                <a href="./index.html?category=hotels" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition">
+                    <span>All Hotels</span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+
+            <div id="hotelsRandomGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="col-span-full text-xs text-slate-400">Loading hotels...</div>
+            </div>
+        </section>
+
+        <!-- 3. ACTIVITIES & EXPERIENCES (4 TOMBOL KATEGORI) -->
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5" aria-label="Activities and Experiences">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+                    <h2 class="text-xs sm:text-sm font-mono font-extrabold uppercase tracking-wider text-slate-700">Activities &amp; Experiences</h2>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80">
+                    Instant Booking
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Tombol 1: Outdoor Activities -->
+                <a href="./index.html?category=outdoor" class="group teal-card-gradient rounded-2xl p-4 sm:p-5 text-white flex items-center gap-3.5 shadow-sm hover:opacity-95 hover:-translate-y-0.5 transition">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-extrabold text-sm sm:text-[15px] tracking-tight">Outdoor Activities</span>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-900">ADVENTURE</span>
+                        </div>
+                        <p class="text-xs text-teal-100 mt-0.5 truncate">ATV, Rafting &amp; Trekking</p>
+                    </div>
+                </a>
+
+                <!-- Tombol 2: Tour & Excursions -->
+                <a href="./index.html?category=tours" class="group teal-card-gradient rounded-2xl p-4 sm:p-5 text-white flex items-center gap-3.5 shadow-sm hover:opacity-95 hover:-translate-y-0.5 transition">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="map-pin" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-extrabold text-sm sm:text-[15px] tracking-tight">Tour &amp; Excursions</span>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-900">POPULAR</span>
+                        </div>
+                        <p class="text-xs text-teal-100 mt-0.5 truncate">Island Day Tours &amp; Trips</p>
+                    </div>
+                </a>
+
+                <!-- Tombol 3: Water Activities -->
+                <a href="./index.html?category=water" class="group teal-card-gradient rounded-2xl p-4 sm:p-5 text-white flex items-center gap-3.5 shadow-sm hover:opacity-95 hover:-translate-y-0.5 transition">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="waves" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-extrabold text-sm sm:text-[15px] tracking-tight">Water Activities</span>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-900">SPLASH</span>
+                        </div>
+                        <p class="text-xs text-teal-100 mt-0.5 truncate">Snorkeling &amp; Cruises</p>
+                    </div>
+                </a>
+
+                <!-- Tombol 4: Spa & Massage -->
+                <a href="./index.html?category=spa" class="group teal-card-gradient rounded-2xl p-4 sm:p-5 text-white flex items-center gap-3.5 shadow-sm hover:opacity-95 hover:-translate-y-0.5 transition">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-extrabold text-sm sm:text-[15px] tracking-tight">Spa &amp; Massage</span>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-900">RELAX</span>
+                        </div>
+                        <p class="text-xs text-teal-100 mt-0.5 truncate">Balinese Massage &amp; Wellness</p>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <!-- 4. COMMUNITY & SOCIAL HUB -->
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-4 text-center" aria-label="Community and Social Hub">
+            <div class="inline-flex items-center gap-2 text-xs font-mono font-extrabold uppercase tracking-wider text-teal-700">
+                <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+                <span>Community &amp; Social</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+                Your central gateway to connect with fellow travelers and island visitors. Access the <strong class="text-slate-800">Global Chat</strong> to connect instantly with guests across all of Bali, discover weekly meetups, and join surf buddies for daily wave sessions.
+            </p>
+
+            <a href="./index.html#community" class="teal-card-gradient rounded-2xl p-5 sm:p-6 text-white flex items-center justify-between gap-4 text-left shadow-md hover:opacity-95 transition">
+                <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="globe" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-extrabold text-base sm:text-lg tracking-tight">Community &amp; Social Hub</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-900">ACTIVE</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-teal-100 mt-0.5 truncate">
+                            Real-time Global Chat, Meetups &amp; Surf Sessions across Bali
+                        </p>
+                    </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 shadow">
+                    <span>Explore Hub</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+            </a>
+        </section>
+
+        <!-- 5. MORE BALI GUIDES & ARTICLES -->
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6" aria-label="More Bali Guides">
             <div class="flex items-center justify-between gap-4 flex-wrap">
                 <div>
                     <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600">Keep Exploring</span>
@@ -196,7 +319,6 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // Fungsi acak murni (Fisher-Yates Shuffle) agar rotasi selalu beda tiap halaman dibuka
         function shuffleArray(list = []) {
             const arr = [...list];
             for (let i = arr.length - 1; i > 0; i--) {
@@ -230,58 +352,27 @@
             }
         }
 
-        // Nama-nama kandidat tabel hotel/villa/spots di Supabase SpotTribe Bali
         const DIRECTORY_TABLE_CANDIDATES = ['spots', 'listings', 'places', 'hotels', 'properties', 'directory'];
 
-        async function loadDirectoryHighlights() {
-            const grid = document.getElementById('directoryPreviewGrid');
-            if (!grid) return;
+        function renderStayCards(gridEl, items, fallbackLabel, fallbackHref) {
+            if (!gridEl) return;
 
-            let rows = [];
-
-            // Ambil hingga 50 item supaya punya banyak variasi untuk diacak
-            for (const tableName of DIRECTORY_TABLE_CANDIDATES) {
-                const { data, error } = await supabaseClient
-                    .from(tableName)
-                    .select('*')
-                    .limit(50);
-
-                if (!error && Array.isArray(data) && data.length > 0) {
-                    rows = data;
-                    break;
-                }
-            }
-
-            if (!rows.length) {
-                grid.innerHTML = `
-                    <a href="./index.html" class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 hover:border-emerald-400 transition flex items-center justify-between gap-3">
-                        <div>
-                            <div class="font-extrabold text-sm text-slate-900">Hotels &amp; Private Villas</div>
-                            <p class="text-xs text-slate-600 mt-0.5">Compare stays across Canggu, Ubud, Seminyak &amp; Uluwatu.</p>
-                        </div>
+            if (!items.length) {
+                gridEl.innerHTML = `
+                    <a href="${fallbackHref}" class="col-span-full p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-emerald-400 transition flex items-center justify-between gap-3">
+                        <span class="font-bold text-xs sm:text-sm text-slate-700">${escapeHtml(fallbackLabel)}</span>
                         <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                     </a>
-                    <a href="./index.html" class="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/80 hover:border-teal-400 transition flex items-center justify-between gap-3">
-                        <div>
-                            <div class="font-extrabold text-sm text-slate-900">Activities &amp; Experiences</div>
-                            <p class="text-xs text-slate-600 mt-0.5">Browse island tours, beach clubs &amp; curated experiences.</p>
-                        </div>
-                        <i data-lucide="arrow-up-right" class="w-4 h-4 text-teal-600 shrink-0"></i>
-                    </a>
                 `;
-                lucide.createIcons();
                 return;
             }
 
-            // Acak seluruh data yang terambil lalu tampilkan 4 pilihan berbeda setiap kali halaman dibuka
-            const randomizedRows = shuffleArray(rows).slice(0, 4);
-
-            grid.innerHTML = randomizedRows.map(item => {
-                const name = item.name || item.title || item.spot_name || 'Bali Stay & Experience';
-                const category = item.category || item.type || item.area || item.location || 'Bali';
-                const area = item.area || item.location || item.region || '';
+            gridEl.innerHTML = items.map(item => {
+                const name = item.name || item.title || item.spot_name || 'Bali Stay';
+                const category = item.category || item.type || 'Stay';
+                const area = item.area || item.location || item.region || 'Bali';
                 const img = item.image_url || item.cover_image || item.photo || item.thumbnail || '';
-                const targetUrl = item.affiliate_url || item.booking_url || item.url || './index.html';
+                const targetUrl = item.affiliate_url || item.booking_url || item.url || fallbackHref;
                 const isExternal = /^https?:\/\//i.test(targetUrl);
 
                 return `
@@ -289,7 +380,7 @@
                         ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.style.display='none'" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200/80">` : ''}
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-600 truncate">
-                                ${escapeHtml(category)}${area && area !== category ? ' • ' + escapeHtml(area) : ''}
+                                ${escapeHtml(category)}${area ? ' • ' + escapeHtml(area) : ''}
                             </div>
                             <div class="font-extrabold text-sm text-slate-900 group-hover:text-emerald-700 transition truncate">
                                 ${escapeHtml(name)}
@@ -302,7 +393,43 @@
                     </a>
                 `;
             }).join('');
+        }
 
+        async function loadSeparatedVillasAndHotels() {
+            const villasGrid = document.getElementById('villasRandomGrid');
+            const hotelsGrid = document.getElementById('hotelsRandomGrid');
+            let allRows = [];
+
+            for (const tableName of DIRECTORY_TABLE_CANDIDATES) {
+                const { data, error } = await supabaseClient
+                    .from(tableName)
+                    .select('*')
+                    .limit(300);
+
+                if (!error && Array.isArray(data) && data.length > 0) {
+                    allRows = data;
+                    break;
+                }
+            }
+
+            // Filter khusus Villa (kategori/tipe mengandung kata villa atau house)
+            const villaItems = allRows.filter(item => {
+                const cat = `${item.category || ''} ${item.type || ''} ${item.sub_category || ''}`.toLowerCase();
+                return cat.includes('villa') || cat.includes('house');
+            });
+
+            // Filter khusus Hotel / Resort (kategori/tipe mengandung kata hotel atau resort)
+            const hotelItems = allRows.filter(item => {
+                const cat = `${item.category || ''} ${item.type || ''} ${item.sub_category || ''}`.toLowerCase();
+                return cat.includes('hotel') || cat.includes('resort');
+            });
+
+            // Ambil masing-masing 4 secara acak (rotasi tiap kali halaman dibuka)
+            const randomVillas = shuffleArray(villaItems).slice(0, 4);
+            const randomHotels = shuffleArray(hotelItems).slice(0, 4);
+
+            renderStayCards(villasGrid, randomVillas, 'Browse All Private Villas on SpotTribe Map', './index.html?category=villas');
+            renderStayCards(hotelsGrid, randomHotels, 'Browse All Hotels & Resorts on SpotTribe Map', './index.html?category=hotels');
             lucide.createIcons();
         }
 
@@ -311,7 +438,6 @@
             if (!grid) return;
 
             try {
-                // Ambil sampai 25 artikel terbaru lalu acak urutannya agar variasi artikel juga ikut berotasi
                 const { data, error } = await supabaseClient
                     .from('articles')
                     .select('*')
@@ -319,7 +445,6 @@
                     .limit(25);
 
                 if (error) {
-                    console.error('Related articles query error:', error);
                     grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">Explore more travel tips on the <a href="./journal.html" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
                     return;
                 }
@@ -372,7 +497,7 @@
             const params = new URLSearchParams(window.location.search);
             const slug = params.get('slug');
 
-            loadDirectoryHighlights();
+            loadSeparatedVillasAndHotels();
 
             if (!slug) {
                 document.getElementById('articleTitle').textContent = 'Article Not Found';
