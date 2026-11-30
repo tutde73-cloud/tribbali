@@ -135,51 +135,22 @@
                 </div>
             </div>
 
-            <!-- CTA Box: Hotels, Villas & Activities Directory -->
-            <div class="mt-12 p-6 sm:p-7 bg-gradient-to-br from-emerald-50 via-teal-50/80 to-slate-50 rounded-2xl border border-emerald-200/80 text-slate-800 space-y-5">
-                <div class="space-y-1.5">
-                    <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-700 bg-white/80 px-2.5 py-1 rounded-full border border-emerald-200">
-                        <i data-lucide="compass" class="w-3.5 h-3.5 text-emerald-600"></i>
-                        <span>SpotTribe Directory</span>
+            <!-- DIRECTORY HIGHLIGHTS: HOTELS, VILLAS & EXPERIENCES -->
+            <div class="mt-12 pt-8 border-t border-slate-100 space-y-5">
+                <div class="flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                        <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600">Handpicked Stays &amp; Tours</span>
+                        <h3 class="font-extrabold text-lg text-slate-900">Featured Hotels, Villas &amp; Activities</h3>
                     </div>
-                    <h3 class="font-extrabold text-base sm:text-lg text-slate-900">
-                        Explore Curated Hotels, Villas &amp; Bali Experiences
-                    </h3>
-                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        Planning your Bali itinerary? Compare handpicked stays, private pool villas, and top-rated island activities directly on SpotTribe Bali.
-                    </p>
+                    <a href="./index.html" class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
+                        <span>Explore All on Map</span>
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </a>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <a href="./index.html" class="group flex items-start gap-3.5 p-4 rounded-xl bg-white border border-slate-200/90 hover:border-emerald-400 hover:shadow-md transition">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition">
-                            <i data-lucide="hotel" class="w-5 h-5"></i>
-                        </div>
-                        <div class="space-y-1">
-                            <div class="font-extrabold text-sm text-slate-900 group-hover:text-emerald-700 transition flex items-center gap-1">
-                                <span>Hotels &amp; Private Villas</span>
-                                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-                            </div>
-                            <p class="text-xs text-slate-500 leading-snug">
-                                Browse boutique hotels, beachfront resorts &amp; pool villas across Bali.
-                            </p>
-                        </div>
-                    </a>
-
-                    <a href="./index.html#activities" class="group flex items-start gap-3.5 p-4 rounded-xl bg-white border border-slate-200/90 hover:border-emerald-400 hover:shadow-md transition">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center shrink-0 text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition">
-                            <i data-lucide="sparkles" class="w-5 h-5"></i>
-                        </div>
-                        <div class="space-y-1">
-                            <div class="font-extrabold text-sm text-slate-900 group-hover:text-teal-700 transition flex items-center gap-1">
-                                <span>Activities &amp; Experiences</span>
-                                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-                            </div>
-                            <p class="text-xs text-slate-500 leading-snug">
-                                Discover day tours, beach clubs, water sports &amp; cultural experiences.
-                            </p>
-                        </div>
-                    </a>
+                <!-- Dynamic Directory Items Container -->
+                <div id="directoryPreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="col-span-full text-xs text-slate-400">Loading stays &amp; activities...</div>
                 </div>
             </div>
 
@@ -225,6 +196,11 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function extractFirstImage(html = '') {
+            const match = String(html).match(/<img[^>]+src=["']([^"']+)["']/i);
+            return match ? match[1] : '';
+        }
+
         function initAffiliateWidgets() {
             const container = document.getElementById('articleContent');
             if (!container) return;
@@ -244,6 +220,78 @@
             }
         }
 
+        // Ganti nama tabel di bawah ini sesuai nama tabel hotel/villa/spots di Supabase SpotTribe Bali
+        const DIRECTORY_TABLE_CANDIDATES = ['spots', 'listings', 'places', 'hotels', 'properties', 'directory'];
+
+        async function loadDirectoryHighlights() {
+            const grid = document.getElementById('directoryPreviewGrid');
+            if (!grid) return;
+
+            let rows = [];
+
+            for (const tableName of DIRECTORY_TABLE_CANDIDATES) {
+                const { data, error } = await supabaseClient
+                    .from(tableName)
+                    .select('*')
+                    .limit(4);
+
+                if (!error && Array.isArray(data) && data.length > 0) {
+                    rows = data;
+                    break;
+                }
+            }
+
+            if (!rows.length) {
+                grid.innerHTML = `
+                    <a href="./index.html" class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 hover:border-emerald-400 transition flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-extrabold text-sm text-slate-900">Hotels &amp; Private Villas</div>
+                            <p class="text-xs text-slate-600 mt-0.5">Compare stays across Canggu, Ubud, Seminyak &amp; Uluwatu.</p>
+                        </div>
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    </a>
+                    <a href="./index.html" class="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/80 hover:border-teal-400 transition flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-extrabold text-sm text-slate-900">Activities &amp; Experiences</div>
+                            <p class="text-xs text-slate-600 mt-0.5">Browse island tours, beach clubs &amp; curated experiences.</p>
+                        </div>
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                    </a>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = rows.slice(0, 4).map(item => {
+                const name = item.name || item.title || item.spot_name || 'Bali Stay & Experience';
+                const category = item.category || item.type || item.area || item.location || 'Bali';
+                const area = item.area || item.location || item.region || '';
+                const img = item.image_url || item.cover_image || item.photo || item.thumbnail || '';
+                const targetUrl = item.affiliate_url || item.booking_url || item.url || './index.html';
+                const isExternal = /^https?:\/\//i.test(targetUrl);
+
+                return `
+                    <a href="${escapeHtml(targetUrl)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50/90 hover:bg-white border border-slate-200/90 hover:border-emerald-400 hover:shadow-sm transition">
+                        ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.style.display='none'" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200/80">` : ''}
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-600 truncate">
+                                ${escapeHtml(category)}${area && area !== category ? ' • ' + escapeHtml(area) : ''}
+                            </div>
+                            <div class="font-extrabold text-sm text-slate-900 group-hover:text-emerald-700 transition truncate">
+                                ${escapeHtml(name)}
+                            </div>
+                            <div class="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                                <span>View Details</span>
+                                <i data-lucide="arrow-up-right" class="w-3 h-3 text-emerald-600"></i>
+                            </div>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
         async function loadRelatedArticles(currentSlug = '') {
             const grid = document.getElementById('relatedArticlesGrid');
             if (!grid) return;
@@ -251,11 +299,12 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('articles')
-                    .select('title, slug, description, cover_image, image_url, thumbnail, created_at')
+                    .select('*')
                     .order('created_at', { ascending: false })
-                    .limit(6);
+                    .limit(8);
 
                 if (error) {
+                    console.error('Related articles query error:', error);
                     grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">Explore more travel tips on the <a href="./journal.html" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
                     return;
                 }
@@ -271,11 +320,11 @@
 
                 grid.innerHTML = items.map(item => {
                     const href = `./article.html?slug=${encodeURIComponent(item.slug)}`;
-                    const imgUrl = item.cover_image || item.image_url || item.thumbnail || '';
+                    const imgUrl = item.cover_image || item.image_url || item.thumbnail || extractFirstImage(item.content || '');
                     const dateLabel = item.created_at
                         ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                         : 'SpotTribe Guide';
-                    const desc = item.description || 'Read full travel guide and insider tips on SpotTribe Bali.';
+                    const desc = item.description || item.summary || 'Read full travel guide and insider tips on SpotTribe Bali.';
 
                     return `
                         <a href="${href}" class="group flex flex-col justify-between p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200/80 hover:border-emerald-300 hover:shadow-sm transition space-y-3">
@@ -306,6 +355,8 @@
         async function fetchArticle() {
             const params = new URLSearchParams(window.location.search);
             const slug = params.get('slug');
+
+            loadDirectoryHighlights();
 
             if (!slug) {
                 document.getElementById('articleTitle').textContent = 'Article Not Found';
