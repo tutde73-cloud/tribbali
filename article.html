@@ -135,7 +135,7 @@
                 </div>
             </div>
 
-            <!-- DIRECTORY HIGHLIGHTS: HOTELS, VILLAS & EXPERIENCES -->
+            <!-- DIRECTORY HIGHLIGHTS: ROTASI ACAK HOTELS, VILLAS & EXPERIENCES -->
             <div class="mt-12 pt-8 border-t border-slate-100 space-y-5">
                 <div class="flex items-center justify-between gap-4 flex-wrap">
                     <div>
@@ -148,7 +148,7 @@
                     </a>
                 </div>
 
-                <!-- Dynamic Directory Items Container -->
+                <!-- Dynamic Randomized Directory Items Container -->
                 <div id="directoryPreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div class="col-span-full text-xs text-slate-400">Loading stays &amp; activities...</div>
                 </div>
@@ -196,6 +196,16 @@
                 .replace(/'/g, '&#39;');
         }
 
+        // Fungsi acak murni (Fisher-Yates Shuffle) agar rotasi selalu beda tiap halaman dibuka
+        function shuffleArray(list = []) {
+            const arr = [...list];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
         function extractFirstImage(html = '') {
             const match = String(html).match(/<img[^>]+src=["']([^"']+)["']/i);
             return match ? match[1] : '';
@@ -220,7 +230,7 @@
             }
         }
 
-        // Ganti nama tabel di bawah ini sesuai nama tabel hotel/villa/spots di Supabase SpotTribe Bali
+        // Nama-nama kandidat tabel hotel/villa/spots di Supabase SpotTribe Bali
         const DIRECTORY_TABLE_CANDIDATES = ['spots', 'listings', 'places', 'hotels', 'properties', 'directory'];
 
         async function loadDirectoryHighlights() {
@@ -229,11 +239,12 @@
 
             let rows = [];
 
+            // Ambil hingga 50 item supaya punya banyak variasi untuk diacak
             for (const tableName of DIRECTORY_TABLE_CANDIDATES) {
                 const { data, error } = await supabaseClient
                     .from(tableName)
                     .select('*')
-                    .limit(4);
+                    .limit(50);
 
                 if (!error && Array.isArray(data) && data.length > 0) {
                     rows = data;
@@ -262,7 +273,10 @@
                 return;
             }
 
-            grid.innerHTML = rows.slice(0, 4).map(item => {
+            // Acak seluruh data yang terambil lalu tampilkan 4 pilihan berbeda setiap kali halaman dibuka
+            const randomizedRows = shuffleArray(rows).slice(0, 4);
+
+            grid.innerHTML = randomizedRows.map(item => {
                 const name = item.name || item.title || item.spot_name || 'Bali Stay & Experience';
                 const category = item.category || item.type || item.area || item.location || 'Bali';
                 const area = item.area || item.location || item.region || '';
@@ -297,11 +311,12 @@
             if (!grid) return;
 
             try {
+                // Ambil sampai 25 artikel terbaru lalu acak urutannya agar variasi artikel juga ikut berotasi
                 const { data, error } = await supabaseClient
                     .from('articles')
                     .select('*')
                     .order('created_at', { ascending: false })
-                    .limit(8);
+                    .limit(25);
 
                 if (error) {
                     console.error('Related articles query error:', error);
@@ -309,9 +324,10 @@
                     return;
                 }
 
-                const items = (Array.isArray(data) ? data : [])
-                    .filter(item => item && item.slug && item.slug !== currentSlug)
-                    .slice(0, 4);
+                const filtered = (Array.isArray(data) ? data : [])
+                    .filter(item => item && item.slug && item.slug !== currentSlug);
+
+                const items = shuffleArray(filtered).slice(0, 4);
 
                 if (!items.length) {
                     grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">More Bali travel guides coming soon. Browse our <a href="./index.html" class="text-emerald-600 font-bold underline">Hotels, Villas &amp; Map Directory</a>.</div>`;
