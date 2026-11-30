@@ -320,6 +320,15 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function createSlug(text = '') {
+            return String(text)
+                .toLowerCase()
+                .trim()
+                .replace(/[^\w\s-]/g, '')
+                .replace(/[\s_-]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+        }
+
         function shuffleArray(list = []) {
             const arr = [...list];
             for (let i = arr.length - 1; i > 0; i--) {
@@ -354,20 +363,14 @@
         }
 
         function resolvePlaceDetailUrl(place) {
-            const params = new URLSearchParams();
-            if (place.id !== undefined && place.id !== null && String(place.id).trim() !== '') {
-                const idVal = String(place.id).trim();
-                params.set('id', idVal);
-                params.set('spot', idVal);
+            const slug = place.slug ? String(place.slug).trim() : createSlug(place.name || '');
+            if (slug) {
+                return `${SPOT_DETAIL_PAGE}?slug=${encodeURIComponent(slug)}`;
             }
-            if (place.slug && String(place.slug).trim() !== '') {
-                params.set('slug', String(place.slug).trim());
+            if (place.id !== undefined && place.id !== null) {
+                return `${SPOT_DETAIL_PAGE}?id=${encodeURIComponent(place.id)}`;
             }
-            if (place.name && String(place.name).trim() !== '') {
-                params.set('name', String(place.name).trim());
-            }
-            const qs = params.toString();
-            return qs ? `${SPOT_DETAIL_PAGE}?${qs}` : SPOT_DETAIL_PAGE;
+            return SPOT_DETAIL_PAGE;
         }
 
         function renderStayCards(gridEl, items, emptyText) {
