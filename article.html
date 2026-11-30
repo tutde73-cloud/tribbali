@@ -354,10 +354,20 @@
         }
 
         function resolvePlaceDetailUrl(place) {
-            if (place.id !== undefined && place.id !== null) {
-                return `${SPOT_DETAIL_PAGE}?id=${encodeURIComponent(place.id)}`;
+            const params = new URLSearchParams();
+            if (place.id !== undefined && place.id !== null && String(place.id).trim() !== '') {
+                const idVal = String(place.id).trim();
+                params.set('id', idVal);
+                params.set('spot', idVal);
             }
-            return `${SPOT_DETAIL_PAGE}?name=${encodeURIComponent(place.name || '')}`;
+            if (place.slug && String(place.slug).trim() !== '') {
+                params.set('slug', String(place.slug).trim());
+            }
+            if (place.name && String(place.name).trim() !== '') {
+                params.set('name', String(place.name).trim());
+            }
+            const qs = params.toString();
+            return qs ? `${SPOT_DETAIL_PAGE}?${qs}` : SPOT_DETAIL_PAGE;
         }
 
         function renderStayCards(gridEl, items, emptyText) {
@@ -402,7 +412,7 @@
 
             const { data, error } = await supabaseClient
                 .from('places')
-                .select('id, category, name, area, rating, price, price_label, image_url, amenity')
+                .select('*')
                 .limit(800);
 
             if (error || !Array.isArray(data)) {
