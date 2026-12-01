@@ -15,8 +15,8 @@
   <!-- SEO & Social Media Meta Tags -->
   <title>SpotTribe Bali — The Ultimate Nomad, Expat & Island Directory</title>
   <meta name="title" content="SpotTribe Bali — The Ultimate Nomad, Expat & Island Directory">
-  <meta name="description" content="Discover curated luxury villas, cozy cafés, coworking hubs, beach clubs, hidden waterfalls, and cultural sanctuaries across Bali. Your elite insider guide to island living.">
-  <meta name="keywords" content="SpotTribe Bali, Bali digital nomad, expat guide bali, luxury villas bali, coworking bali, beach clubs bali">
+  <meta name="description" content="Discover curated luxury villas, top restaurants, beach clubs, hidden waterfalls, and cultural sanctuaries across Bali. Your elite insider guide to island living.">
+  <meta name="keywords" content="SpotTribe Bali, Bali digital nomad, expat guide bali, luxury villas bali, restaurants bali, beach clubs bali">
   <meta name="author" content="SpotTribe Bali">
   <meta name="robots" content="index, follow">
   
@@ -30,7 +30,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://spottribebali.com/">
   <meta property="og:title" content="SpotTribe Bali — The Ultimate Nomad, Expat & Island Directory">
-  <meta property="og:description" content="Explore verified island spots, luxury living, cafes, and hidden gems across Bali with real-time interactive mapping.">
+  <meta property="og:description" content="Explore verified island spots, luxury living, restaurants, and hidden gems across Bali with real-time interactive mapping.">
   <meta property="og:image" content="https://spottribebali.com/og-image.png">
 
   <!-- Tailwind CSS, Leaflet & Lucide Icons -->
@@ -143,7 +143,7 @@
           <span class="pl-3.5 text-emerald-600 flex items-center pointer-events-none shrink-0">
             <i data-lucide="search" class="w-4 h-4"></i>
           </span>
-          <input type="text" id="searchInput" placeholder="Search destination, villas, cafes, or activities..." 
+          <input type="text" id="searchInput" placeholder="Search destination, villas, restaurants, or activities..." 
                  class="w-full pl-3 pr-24 py-2 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-medium" 
                  onkeypress="handleSearch(event)" />
           <button type="button" onclick="triggerSearch()" class="absolute right-2 text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 shadow-sm whitespace-nowrap cursor-pointer">
@@ -167,11 +167,8 @@
           <button type="button" onclick="filterMapCategory('villas')" id="chip-villas" class="px-4 py-1.5 rounded-full text-[11px] font-semibold glass-chip-light shadow-sm shrink-0 hover:bg-slate-50 transition-all duration-300 hover:scale-105 cursor-pointer">
             🏡 Villas
           </button>
-          <button type="button" onclick="filterMapCategory('cafe')" id="chip-cafe" class="px-4 py-1.5 rounded-full text-[11px] font-semibold glass-chip-light shadow-sm shrink-0 hover:bg-slate-50 transition-all duration-300 hover:scale-105 cursor-pointer">
-            ☕ Cafés
-          </button>
-          <button type="button" onclick="filterMapCategory('coworking')" id="chip-coworking" class="px-4 py-1.5 rounded-full text-[11px] font-semibold glass-chip-light shadow-sm shrink-0 hover:bg-slate-50 transition-all duration-300 hover:scale-105 cursor-pointer">
-            💻 Coworking
+          <button type="button" onclick="filterMapCategory('restaurant')" id="chip-restaurant" class="px-4 py-1.5 rounded-full text-[11px] font-semibold glass-chip-light shadow-sm shrink-0 hover:bg-slate-50 transition-all duration-300 hover:scale-105 cursor-pointer">
+            🍽️ Restaurants
           </button>
           <button type="button" onclick="filterMapCategory('beach')" id="chip-beach" class="px-4 py-1.5 rounded-full text-[11px] font-semibold glass-chip-light shadow-sm shrink-0 hover:bg-slate-50 transition-all duration-300 hover:scale-105 cursor-pointer">
             🏖️ Beaches
@@ -350,10 +347,10 @@
       <!-- ESSENTIALS & WORK -->
       <section>
         <h2 class="text-xs font-black uppercase tracking-widest text-slate-500 mb-3 px-1 flex items-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Essentials & Work
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Essentials & Dining
         </h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-          <a href="./rent-car.html" class="col-span-2 sm:col-span-1 lg:col-span-1 relative overflow-hidden flex items-center gap-4 p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white rounded-3xl shadow-xl shadow-emerald-600/25 text-left group hover:scale-[1.02] transition-all duration-300 border border-emerald-400/50">
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-3.5">
+          <a href="./rent-car.html" class="relative overflow-hidden flex items-center gap-4 p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white rounded-3xl shadow-xl shadow-emerald-600/25 text-left group hover:scale-[1.02] transition-all duration-300 border border-emerald-400/50">
             <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
             <div class="w-12 h-12 rounded-2xl bg-white/25 backdrop-blur-md text-white flex items-center justify-center shrink-0 group-hover:rotate-12 transition-transform shadow-inner">
               <i data-lucide="car" class="w-6 h-6"></i>
@@ -367,28 +364,15 @@
             </div>
           </a>
 
-          <a href="./category.html?type=cafe" class="flex items-center gap-4 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="coffee" class="w-6 h-6"></i></div>
+          <a href="./category.html?type=restaurant" class="flex items-center gap-4 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="utensils" class="w-6 h-6"></i></div>
             <div>
-              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Cafés</div>
-              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Coffee Spots</div>
+              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Restaurants</div>
+              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Dining & Eats</div>
             </div>
           </a>
-          <a href="./category.html?type=coworking" class="flex items-center gap-4 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="laptop" class="w-6 h-6"></i></div>
-            <div>
-              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Coworking</div>
-              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Workspaces</div>
-            </div>
-          </a>
-          <a href="./category.html?type=visa" class="flex items-center gap-4 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
-            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="file-text" class="w-6 h-6"></i></div>
-            <div>
-              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Visa Agency</div>
-              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Legal & Docs</div>
-            </div>
-          </a>
-          <a href="./category.html?type=medical" class="col-span-2 sm:col-span-2 lg:col-span-1 flex items-center gap-4 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
+
+          <a href="./category.html?type=medical" class="flex items-center gap-4 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
             <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="plus-circle" class="w-6 h-6"></i></div>
             <div>
               <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Medical</div>
@@ -517,8 +501,8 @@
           <h3 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Directory</h3>
           <ul class="space-y-2 text-xs">
             <li><a href="./category.html?type=villas" class="hover:text-emerald-400 transition-colors">Luxury Villas</a></li>
-            <li><a href="./category.html?type=cafe" class="hover:text-emerald-400 transition-colors">Cafés & Brunch</a></li>
-            <li><a href="./category.html?type=coworking" class="hover:text-emerald-400 transition-colors">Coworking Spaces</a></li>
+            <li><a href="./category.html?type=restaurant" class="hover:text-emerald-400 transition-colors">Restaurants & Dining</a></li>
+            <li><a href="./category.html?type=beachclub" class="hover:text-emerald-400 transition-colors">Beach Clubs</a></li>
             <li><a href="./community.html" class="hover:text-emerald-400 transition-colors">Community Hub</a></li>
           </ul>
         </div>
@@ -637,7 +621,7 @@
     }
 
     function filterMapCategory(cat) {
-      const chips = ['all', 'villas', 'cafe', 'coworking', 'beach', 'waterfall'];
+      const chips = ['all', 'villas', 'restaurant', 'beach', 'waterfall'];
       chips.forEach(c => {
         const btn = document.getElementById(`chip-${c}`);
         if (btn) {
