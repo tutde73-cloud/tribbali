@@ -13,7 +13,7 @@
   <meta id="ogUrl" property="og:url" content="https://spottribebali.com/spot-detail.html">
   <meta id="ogTitle" property="og:title" content="Spot Detail — SpotTribe Bali">
   <meta id="ogDesc" property="og:description" content="Explore verified island spots, luxury living, and hidden gems across Bali.">
-  <meta id="ogImage" property="og:image" content="https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80">
+  <meta id="ogImage" property="og:image" content="https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/IMG_2449.jpeg">
 
   <!-- Tailwind CSS, Lucide Icons & Supabase -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -218,6 +218,8 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const DEFAULT_CHALLENGE_IMAGE = 'https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/IMG_2449.jpeg';
+
     const urlParams = new URLSearchParams(window.location.search);
     const spotSlug = urlParams.get('slug');
     let currentPlaceId = null;
@@ -307,14 +309,15 @@
         document.getElementById('photoUploadContainer').style.display = 'none';
       }
 
-      document.getElementById('spotCover').src = spot.image_url || 'https://images.unsplash.com/photo-1537996194471-e657df975ab4';
+      document.getElementById('spotCover').src = spot.image_url || DEFAULT_CHALLENGE_IMAGE;
       document.getElementById('spotTitle').innerText = spot.name;
       document.getElementById('spotCategoryBadge').innerText = spot.category;
       document.getElementById('spotLocation').innerText = '📍 ' + (spot.area || spot.regency || 'Bali');
       
       if (spot.category) {
+        const backLabel = spot.category.toLowerCase() === 'cafe' ? 'Restaurants' : `${spot.category}s`;
         document.getElementById('backButton').href = `./category.html?type=${encodeURIComponent(spot.category)}`;
-        document.getElementById('backButton').innerText = `← Back to ${spot.category}s`;
+        document.getElementById('backButton').innerText = `← Back to ${backLabel}`;
       }
 
       renderDynamicPriceBox(spot);
@@ -332,9 +335,7 @@
       document.getElementById('canonicalLink').setAttribute('href', canonicalPath);
       document.getElementById('ogUrl').setAttribute('content', canonicalPath);
 
-      if (spot.image_url) {
-        document.getElementById('ogImage').setAttribute('content', spot.image_url);
-      }
+      document.getElementById('ogImage').setAttribute('content', spot.image_url || DEFAULT_CHALLENGE_IMAGE);
 
       const rawDescription = spot.description || spot.amenity || 'Enjoy authentic island vibes at ' + spot.name + '.';
       document.getElementById('spotDescription').innerHTML = rawDescription;
@@ -485,7 +486,8 @@
       const selectedSameCat = sameCatPlaces.slice(0, 2);
 
       if (currentSpot.category) {
-        document.getElementById('sameCategoryTitle').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> More ${currentSpot.category}s in Bali`;
+        const catLabel = currentSpot.category.toLowerCase() === 'cafe' ? 'Restaurant' : currentSpot.category;
+        document.getElementById('sameCategoryTitle').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> More ${catLabel}s in Bali`;
       }
 
       const sameCatContainer = document.getElementById('sameCategoryContainer');
@@ -530,7 +532,7 @@
 
     function createSpotCardHtml(spot) {
       const slug = createSlug(spot.name);
-      const imageUrl = spot.image_url || spot.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=300&q=80';
+      const imageUrl = spot.image_url || spot.image || DEFAULT_CHALLENGE_IMAGE;
       const name = escapeHtml(spot.name);
       const area = escapeHtml(spot.area || spot.location || 'Bali');
       const category = escapeHtml(spot.category || 'Spot');
@@ -551,7 +553,7 @@
 
     function createDarkSpotCardHtml(spot) {
       const slug = createSlug(spot.name);
-      const imageUrl = spot.image_url || spot.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=300&q=80';
+      const imageUrl = spot.image_url || spot.image || DEFAULT_CHALLENGE_IMAGE;
       const name = escapeHtml(spot.name);
       const area = escapeHtml(spot.area || spot.location || 'Bali');
       const category = escapeHtml(spot.category || 'Spot');
