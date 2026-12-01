@@ -95,7 +95,7 @@
         </div>
         
         <div class="flex items-center gap-2">
-            <a href="./journal.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700 shadow-sm">
+            <a href="./journal.html" class="journal-back-link inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700 shadow-sm">
                 <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-400"></i>
                 <span>Journal</span>
             </a>
@@ -111,7 +111,7 @@
         
         <!-- Back Navigation -->
         <div>
-            <a href="./journal.html" class="inline-flex items-center gap-2 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
+            <a id="backToJournalLink" href="./journal.html" class="journal-back-link inline-flex items-center gap-2 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span>Back to Journal</span>
             </a>
@@ -282,7 +282,7 @@
                     <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600">Keep Exploring</span>
                     <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">More Bali Guides &amp; Articles</h2>
                 </div>
-                <a href="./journal.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
+                <a href="./journal.html" class="journal-back-link inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
                     <span>All Journal Guides</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
@@ -307,9 +307,32 @@
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const SPOT_DETAIL_PAGE = './spot-detail.html';
+        const JOURNAL_PAGE_STORAGE_KEY = 'spottribe_journal_page';
 
         let cachedVillas = [];
         let cachedHotels = [];
+        let currentJournalBackHref = './journal.html';
+
+        function resolveJournalBackHref() {
+            const params = new URLSearchParams(window.location.search);
+            const fromPage = parseInt(params.get('fromPage') || '', 10);
+            const savedPage = parseInt(sessionStorage.getItem(JOURNAL_PAGE_STORAGE_KEY) || '1', 10);
+            const targetPage = !Number.isNaN(fromPage) && fromPage >= 1
+                ? fromPage
+                : (!Number.isNaN(savedPage) && savedPage >= 1 ? savedPage : 1);
+
+            if (targetPage > 1) {
+                sessionStorage.setItem(JOURNAL_PAGE_STORAGE_KEY, String(targetPage));
+                return `./journal.html?page=${targetPage}`;
+            }
+            return './journal.html';
+        }
+
+        function applyJournalBackLinks(href) {
+            document.querySelectorAll('.journal-back-link, a[href="./journal.html"], a[href="journal.html"]').forEach(link => {
+                link.setAttribute('href', href);
+            });
+        }
 
         function escapeHtml(str = '') {
             return String(str)
@@ -441,6 +464,9 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            currentJournalBackHref = resolveJournalBackHref();
+            applyJournalBackLinks(currentJournalBackHref);
+
             const refreshVillasBtn = document.getElementById('allVillasLink');
             if (refreshVillasBtn) {
                 refreshVillasBtn.addEventListener('click', (e) => {
@@ -472,7 +498,7 @@
                     .limit(30);
 
                 if (error) {
-                    grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">Explore more travel tips on the <a href="./journal.html" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
+                    grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">Explore more travel tips on the <a href="${escapeHtml(currentJournalBackHref)}" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
                     return;
                 }
 
@@ -482,12 +508,15 @@
                 const items = shuffleArray(filtered).slice(0, 4);
 
                 if (!items.length) {
-                    grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">More Bali travel guides coming soon on the <a href="./journal.html" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
+                    grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">More Bali travel guides coming soon on the <a href="${escapeHtml(currentJournalBackHref)}" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
                     return;
                 }
 
+                const savedPage = parseInt(sessionStorage.getItem(JOURNAL_PAGE_STORAGE_KEY) || '1', 10);
+                const pageQuery = !Number.isNaN(savedPage) && savedPage > 1 ? `&fromPage=${savedPage}` : '';
+
                 grid.innerHTML = items.map(item => {
-                    const href = `./article.html?slug=${encodeURIComponent(item.slug)}`;
+                    const href = `./article.html?slug=${encodeURIComponent(item.slug)}${pageQuery}`;
                     const imgUrl = item.cover_image || item.image_url || item.thumbnail || extractFirstImage(item.content || '');
                     const dateLabel = item.created_at
                         ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -516,11 +545,14 @@
 
                 lucide.createIcons();
             } catch (err) {
-                grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">Explore more travel tips on the <a href="./journal.html" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
+                grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">Explore more travel tips on the <a href="${escapeHtml(currentJournalBackHref)}" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
             }
         }
 
         async function fetchArticle() {
+            currentJournalBackHref = resolveJournalBackHref();
+            applyJournalBackLinks(currentJournalBackHref);
+
             const params = new URLSearchParams(window.location.search);
             const slug = params.get('slug');
 
@@ -549,7 +581,7 @@
 
             const pageTitle = data.title + ' | SpotTribe Bali';
             const pageDesc = data.description || 'Explore Bali guides on SpotTribe Bali.';
-            const currentCanonical = `https://spottribebali.com/article.html?slug=${data.slug}`;
+            const currentCanonical = `https://spottribebali.com/article.html?slug=${encodeURIComponent(data.slug)}`;
 
             const contentContainer = document.getElementById('articleContent');
             contentContainer.innerHTML = data.content || '<p>No content available.</p>';
