@@ -55,7 +55,12 @@
     </section>
 
     <!-- ARTICLES CONTAINER -->
-    <main class="max-w-4xl mx-auto px-6 py-12 flex-grow w-full">
+    <main id="journalMain" class="max-w-4xl mx-auto px-6 py-12 flex-grow w-full space-y-8">
+        <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span id="pageInfoText">Showing page 1</span>
+            <span id="totalArticlesText" class="font-mono"></span>
+        </div>
+
         <div id="articleContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Loading State -->
             <div class="col-span-full text-center py-12">
@@ -63,6 +68,9 @@
                 <p class="text-xs text-slate-400 mt-3 font-medium">Loading journal articles...</p>
             </div>
         </div>
+
+        <!-- PAGINATION CONTROLS -->
+        <nav id="paginationBar" aria-label="Journal pagination" class="hidden pt-4 flex items-center justify-center gap-2 flex-wrap"></nav>
     </main>
 
     <!-- FOOTER -->
@@ -71,25 +79,118 @@
     </footer>
 
     <!-- SUPABASE & SCRIPT -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const ARTICLES_PER_PAGE = 10;
+        let currentPage = 1;
+        let totalPages = 1;
+
+        function extractFirstImgSrc(html = '') {
+            const match = String(html).match(/<img[^>]+src=["']([^"']+)["']/i);
+            return match ? match[1] : '';
+        }
+
+        function updateUrlPageParam(page) {
+            const url = new URL(window.location.href);
+            if (page <= 1) {
+                url.searchParams.delete('page');
+            } else {
+                url.searchParams.set('page', String(page));
+            }
+            window.history.replaceState({}, '', url);
+        }
+
+        function renderPagination(totalCount) {
+            const nav = document.getElementById('paginationBar');
+            const infoText = document.getElementById('pageInfoText');
+            const totalText = document.getElementById('totalArticlesText');
+
+            totalPages = Math.max(1, Math.ceil(totalCount / ARTICLES_PER_PAGE));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = totalCount === 0 ? 0 : (currentPage - 1) * ARTICLES_PER_PAGE + 1;
+            const endIdx = Math.min(totalCount, currentPage * ARTICLES_PER_PAGE);
+
+            infoText.textContent = totalCount > 0
+                ? `Showing ${startIdx}–${endIdx} (Page ${currentPage} of ${totalPages})`
+                : 'No articles to display';
+            totalText.textContent = totalCount > 0 ? `${totalCount} articles` : '';
+
+            if (totalPages <= 1) {
+                nav.classList.add('hidden');
+                nav.innerHTML = '';
+                return;
+            }
+
+            nav.classList.remove('hidden');
+
+            const btnBase = 'px-3.5 py-2 rounded-xl text-xs font-bold transition border';
+            const btnActive = 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
+            const btnNormal = 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:text-emerald-700';
+            const btnDisabled = 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed pointer-events-none';
+
+            let html = `
+                <button type="button" onclick="goToPage(${currentPage - 1})" class="${btnBase} ${currentPage <= 1 ? btnDisabled : btnNormal}">
+                    ← Prev
+                </button>
+            `;
+
+            for (let p = 1; p <= totalPages; p++) {
+                html += `
+                    <button type="button" onclick="goToPage(${p})" class="${btnBase} ${p === currentPage ? btnActive : btnNormal}">
+                        ${p}
+                    </button>
+                `;
+            }
+
+            html += `
+                <button type="button" onclick="goToPage(${currentPage + 1})" class="${btnBase} ${currentPage >= totalPages ? btnDisabled : btnNormal}">
+                    Next →
+                </button>
+            `;
+
+            nav.innerHTML = html;
+        }
+
+        async function goToPage(page, shouldScroll = true) {
+            if (page < 1) return;
+            currentPage = page;
+            updateUrlPageParam(currentPage);
+            await loadArticles();
+            if (shouldScroll) {
+                document.getElementById('journalMain')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
 
         async function loadArticles() {
             const container = document.getElementById('articleContainer');
+            const from = (currentPage - 1) * ARTICLES_PER_PAGE;
+            const to = from + ARTICLES_PER_PAGE - 1;
 
-            const { data: articles, error } = await supabaseClient
+            container.innerHTML = `
+                <div class="col-span-full text-center py-12">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-500 border-t-transparent"></div>
+                    <p class="text-xs text-slate-400 mt-3 font-medium">Loading journal articles...</p>
+                </div>
+            `;
+
+            const { data: articles, error, count } = await supabaseClient
                 .from('articles')
-                .select('*')
-                .order('created_at', { ascending: false });
+                .select('*', { count: 'exact' })
+                .order('created_at', { ascending: false })
+                .range(from, to);
 
             if (error) {
                 console.error('Error loading articles:', error);
                 container.innerHTML = '<div class="col-span-full text-center py-12 text-rose-500 text-xs font-bold">Failed to load articles from database.</div>';
                 return;
             }
+
+            const totalCount = typeof count === 'number' ? count : (articles ? articles.length : 0);
+            renderPagination(totalCount);
 
             if (!articles || articles.length === 0) {
                 container.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-xs italic">No journal articles found yet.</div>';
@@ -98,22 +199,15 @@
 
             container.innerHTML = '';
             articles.forEach(article => {
-                const formattedDate = new Date(article.created_at).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                });
+                const formattedDate = article.created_at
+                    ? new Date(article.created_at).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                    })
+                    : 'SpotTribe Guide';
 
-                // Deteksi Cover Image: Prioritaskan article.image_url, jika kosong ambil gambar pertama dari isi content
-                let coverImg = article.image_url;
-                if (!coverImg && article.content) {
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = article.content;
-                    const firstImg = tempDiv.querySelector('img');
-                    if (firstImg) {
-                        coverImg = firstImg.src;
-                    }
-                }
+                const coverImg = article.image_url || article.cover_image || extractFirstImgSrc(article.content || '');
 
                 const card = document.createElement('div');
                 card.className = "bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group relative";
@@ -121,17 +215,17 @@
                 card.innerHTML = `
                     ${coverImg ? `
                         <div class="w-full h-48 overflow-hidden bg-slate-100 border-b border-slate-100 relative">
-                            <img src="${coverImg}" alt="${escapeHtml(article.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(article.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                         </div>
                     ` : ''}
                     <div class="p-6 flex flex-col justify-between flex-grow">
                         <div>
                             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-3 font-mono font-semibold">
-                                <span>📅 ${formattedDate}</span>
+                                <span>📅 ${escapeHtml(formattedDate)}</span>
                                 <span class="bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200">Guide</span>
                             </div>
                             <h3 class="font-extrabold text-base text-slate-900 group-hover:text-emerald-600 transition-colors leading-snug mb-2">
-                                <a href="article.html?slug=${article.slug}" class="focus:outline-none">
+                                <a href="article.html?slug=${encodeURIComponent(article.slug)}" class="focus:outline-none">
                                     <span class="absolute inset-0"></span>
                                     ${escapeHtml(article.title)}
                                 </a>
@@ -152,8 +246,6 @@
             lucide.createIcons();
         }
 
-        loadArticles();
-
         function escapeHtml(str) {
             return String(str || '')
                 .replace(/&/g, '&amp;')
@@ -161,6 +253,10 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
         }
+
+        const initialPage = parseInt(new URLSearchParams(window.location.search).get('page') || '1', 10);
+        currentPage = Number.isNaN(initialPage) || initialPage < 1 ? 1 : initialPage;
+        loadArticles();
     </script>
 </body>
 </html>
