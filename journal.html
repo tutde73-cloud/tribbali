@@ -5,7 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Travel Journal & Guides | SpotTribe Bali</title>
     <meta name="description" content="Explore curated travel guides, luxury stay reviews, and insider tips for your Bali journey by SpotTribe Bali.">
-    
+    <link rel="canonical" href="https://spottribebali.com/journal.html">
+    <link rel="icon" type="image/png" href="./favicon.png">
+
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:site_name" content="SpotTribe Bali">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Travel Journal & Guides | SpotTribe Bali">
+    <meta property="og:description" content="Explore curated travel guides, luxury stay reviews, and insider tips for your Bali journey by SpotTribe Bali.">
+    <meta property="og:url" content="https://spottribebali.com/journal.html">
+
     <!-- Tailwind CSS & Lucide Icons -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -88,6 +97,15 @@
         const JOURNAL_PAGE_STORAGE_KEY = 'spottribe_journal_page';
         let currentPage = 1;
         let totalPages = 1;
+
+        function escapeHtml(str = '') {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
         function extractFirstImgSrc(html = '') {
             const match = String(html).match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -222,6 +240,7 @@
                     : 'SpotTribe Guide';
 
                 const coverImg = article.image_url || article.cover_image || extractFirstImgSrc(article.content || '');
+                const articleHref = `./article.html?slug=${encodeURIComponent(article.slug || '')}`;
 
                 const card = document.createElement('div');
                 card.className = "bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group relative";
@@ -229,7 +248,7 @@
                 card.innerHTML = `
                     ${coverImg ? `
                         <div class="w-full h-48 overflow-hidden bg-slate-100 border-b border-slate-100 relative">
-                            <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(article.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(article.title || '')}" loading="lazy" onerror="this.closest('div').style.display='none'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                         </div>
                     ` : ''}
                     <div class="p-6 flex flex-col justify-between flex-grow">
@@ -239,9 +258,9 @@
                                 <span class="bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200">Guide</span>
                             </div>
                             <h3 class="font-extrabold text-base text-slate-900 group-hover:text-emerald-600 transition-colors leading-snug mb-2">
-                                <a href="article.html?slug=${encodeURIComponent(article.slug)}&fromPage=${currentPage}" class="focus:outline-none">
+                                <a href="${escapeHtml(articleHref)}" class="focus:outline-none">
                                     <span class="absolute inset-0"></span>
-                                    ${escapeHtml(article.title)}
+                                    ${escapeHtml(article.title || 'Bali Travel Guide')}
                                 </a>
                             </h3>
                             <p class="text-xs text-slate-500 leading-relaxed line-clamp-3 mb-4">
@@ -258,14 +277,6 @@
             });
 
             lucide.createIcons();
-        }
-
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
         }
 
         window.addEventListener('pageshow', (event) => {
