@@ -553,6 +553,12 @@
             const params = new URLSearchParams(window.location.search);
             const slug = params.get('slug');
 
+            if (params.has('fromPage')) {
+                const cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete('fromPage');
+                window.history.replaceState({}, '', cleanUrl.toString());
+            }
+
             loadSeparatedVillasAndHotels();
 
             if (!slug) {
