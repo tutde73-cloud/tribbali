@@ -512,11 +512,8 @@
                     return;
                 }
 
-                const savedPage = parseInt(sessionStorage.getItem(JOURNAL_PAGE_STORAGE_KEY) || '1', 10);
-                const pageQuery = !Number.isNaN(savedPage) && savedPage > 1 ? `&fromPage=${savedPage}` : '';
-
                 grid.innerHTML = items.map(item => {
-                    const href = `./article.html?slug=${encodeURIComponent(item.slug)}${pageQuery}`;
+                    const href = `./article.html?slug=${encodeURIComponent(item.slug)}`;
                     const imgUrl = item.cover_image || item.image_url || item.thumbnail || extractFirstImage(item.content || '');
                     const dateLabel = item.created_at
                         ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
