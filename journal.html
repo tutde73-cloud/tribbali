@@ -64,7 +64,29 @@
     </section>
 
     <!-- ARTICLES CONTAINER -->
-    <main id="journalMain" class="max-w-4xl mx-auto px-6 py-12 flex-grow w-full space-y-8">
+    <main id="journalMain" class="max-w-4xl mx-auto px-6 py-12 flex-grow w-full space-y-6">
+        <!-- SEARCH BAR -->
+        <div class="relative">
+            <div class="relative flex items-center">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none"></i>
+                <input
+                    id="journalSearchInput"
+                    type="search"
+                    placeholder="Search guides, areas, villas, or tips (e.g. Ubud, Uluwatu, waterfall)..."
+                    aria-label="Search journal articles"
+                    class="w-full pl-11 pr-10 py-3 rounded-2xl bg-white border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-sm transition"
+                >
+                <button
+                    id="clearSearchBtn"
+                    type="button"
+                    aria-label="Clear search"
+                    class="hidden absolute right-3 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
         <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
             <span id="pageInfoText">Showing page 1</span>
             <span id="totalArticlesText" class="font-mono"></span>
@@ -95,8 +117,12 @@
 
         const ARTICLES_PER_PAGE = 10;
         const JOURNAL_PAGE_STORAGE_KEY = 'spottribe_journal_page';
+        const JOURNAL_SEARCH_STORAGE_KEY = 'spottribe_journal_search';
+
         let currentPage = 1;
         let totalPages = 1;
+        let searchQuery = '';
+        let searchDebounceTimer = null;
 
         function escapeHtml(str = '') {
             return String(str)
@@ -105,6 +131,10 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeFilterTerm(str = '') {
+            return String(str).replace(/[,%()]/g, ' ').trim();
         }
 
         function extractFirstImgSrc(html = '') {
@@ -121,15 +151,42 @@
             return !Number.isNaN(savedPage) && savedPage >= 1 ? savedPage : 1;
         }
 
-        function syncPageState(page) {
+        function getSavedSearch() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('q')) {
+                return (params.get('q') || '').trim();
+            }
+            return (sessionStorage.getItem(JOURNAL_SEARCH_STORAGE_KEY) || '').trim();
+        }
+
+        function syncState(page = currentPage, query = searchQuery) {
             sessionStorage.setItem(JOURNAL_PAGE_STORAGE_KEY, String(page));
+            sessionStorage.setItem(JOURNAL_SEARCH_STORAGE_KEY, query);
+
             const url = new URL(window.location.href);
             if (page <= 1) {
                 url.searchParams.delete('page');
             } else {
                 url.searchParams.set('page', String(page));
             }
+
+            if (query) {
+                url.searchParams.set('q', query);
+            } else {
+                url.searchParams.delete('q');
+            }
+
             window.history.replaceState({}, '', url);
+        }
+
+        function updateClearButtonVisibility() {
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (!clearBtn) return;
+            if (searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
         }
 
         function renderPagination(totalCount) {
@@ -140,16 +197,17 @@
             totalPages = Math.max(1, Math.ceil(totalCount / ARTICLES_PER_PAGE));
             if (currentPage > totalPages) {
                 currentPage = totalPages;
-                syncPageState(currentPage);
+                syncState(currentPage, searchQuery);
             }
 
             const startIdx = totalCount === 0 ? 0 : (currentPage - 1) * ARTICLES_PER_PAGE + 1;
             const endIdx = Math.min(totalCount, currentPage * ARTICLES_PER_PAGE);
 
+            const suffix = searchQuery ? ` for "${searchQuery}"` : '';
             infoText.textContent = totalCount > 0
-                ? `Showing ${startIdx}–${endIdx} (Page ${currentPage} of ${totalPages})`
-                : 'No articles to display';
-            totalText.textContent = totalCount > 0 ? `${totalCount} articles` : '';
+                ? `Showing ${startIdx}–${endIdx}${suffix} (Page ${currentPage} of ${totalPages})`
+                : `No matching articles${suffix}`;
+            totalText.textContent = totalCount > 0 ? `${totalCount} ${totalCount === 1 ? 'article' : 'articles'}` : '';
 
             if (totalPages <= 1) {
                 nav.classList.add('hidden');
@@ -190,7 +248,7 @@
         async function goToPage(page, shouldScroll = true) {
             if (page < 1) return;
             currentPage = page;
-            syncPageState(currentPage);
+            syncState(currentPage, searchQuery);
             await loadArticles();
             if (shouldScroll) {
                 document.getElementById('journalMain')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -202,6 +260,8 @@
             const from = (currentPage - 1) * ARTICLES_PER_PAGE;
             const to = from + ARTICLES_PER_PAGE - 1;
 
+            updateClearButtonVisibility();
+
             container.innerHTML = `
                 <div class="col-span-full text-center py-12">
                     <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-500 border-t-transparent"></div>
@@ -209,9 +269,16 @@
                 </div>
             `;
 
-            const { data: articles, error, count } = await supabaseClient
+            let queryBuilder = supabaseClient
                 .from('articles')
-                .select('*', { count: 'exact' })
+                .select('*', { count: 'exact' });
+
+            const cleanTerm = sanitizeFilterTerm(searchQuery);
+            if (cleanTerm) {
+                queryBuilder = queryBuilder.or(`title.ilike.%${cleanTerm}%,description.ilike.%${cleanTerm}%`);
+            }
+
+            const { data: articles, error, count } = await queryBuilder
                 .order('created_at', { ascending: false })
                 .range(from, to);
 
@@ -225,7 +292,10 @@
             renderPagination(totalCount);
 
             if (!articles || articles.length === 0) {
-                container.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-xs italic">No journal articles found yet.</div>';
+                const emptyMsg = searchQuery
+                    ? `No journal articles found matching "<strong>${escapeHtml(searchQuery)}</strong>".`
+                    : 'No journal articles found yet.';
+                container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-xs italic">${emptyMsg}</div>`;
                 return;
             }
 
@@ -279,16 +349,56 @@
             lucide.createIcons();
         }
 
+        function initSearchControls() {
+            const input = document.getElementById('journalSearchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+
+            if (input) {
+                input.value = searchQuery;
+                input.addEventListener('input', (e) => {
+                    clearTimeout(searchDebounceTimer);
+                    const nextQuery = (e.target.value || '').trim();
+                    updateClearButtonVisibility();
+
+                    searchDebounceTimer = setTimeout(async () => {
+                        searchQuery = nextQuery;
+                        currentPage = 1;
+                        syncState(currentPage, searchQuery);
+                        await loadArticles();
+                    }, 300);
+                });
+            }
+
+            if (clearBtn) {
+                clearBtn.addEventListener('click', async () => {
+                    clearTimeout(searchDebounceTimer);
+                    searchQuery = '';
+                    currentPage = 1;
+                    if (input) {
+                        input.value = '';
+                        input.focus();
+                    }
+                    syncState(currentPage, searchQuery);
+                    await loadArticles();
+                });
+            }
+        }
+
         window.addEventListener('pageshow', (event) => {
             if (event.persisted) {
                 currentPage = getSavedPage();
-                syncPageState(currentPage);
+                searchQuery = getSavedSearch();
+                const input = document.getElementById('journalSearchInput');
+                if (input) input.value = searchQuery;
+                syncState(currentPage, searchQuery);
                 loadArticles();
             }
         });
 
         currentPage = getSavedPage();
-        syncPageState(currentPage);
+        searchQuery = getSavedSearch();
+        initSearchControls();
+        syncState(currentPage, searchQuery);
         loadArticles();
     </script>
 </body>
