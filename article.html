@@ -147,10 +147,10 @@
                     <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-teal-600">• Private Pool &amp; Long-Term Stay</span>
                     <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Villas &amp; Houses</h2>
                 </div>
-                <a id="allVillasLink" href="#villasRandomGrid" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200/80 transition">
+                <button id="allVillasLink" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200/80 transition">
                     <span>Refresh Villas</span>
                     <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-                </a>
+                </button>
             </div>
 
             <div id="villasRandomGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -165,10 +165,10 @@
                     <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600">• Short Stay &amp; Best Rates</span>
                     <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Hotels &amp; Resorts</h2>
                 </div>
-                <a id="allHotelsLink" href="#hotelsRandomGrid" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition">
+                <button id="allHotelsLink" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition">
                     <span>Refresh Hotels</span>
                     <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-                </a>
+                </button>
             </div>
 
             <div id="hotelsRandomGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -366,6 +366,15 @@
             return match ? match[1] : '';
         }
 
+        function formatMetaDescription(rawText = '') {
+            const clean = String(rawText)
+                .replace(/<[^>]*>?/gm, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!clean) return 'Explore Bali guides on SpotTribe Bali.';
+            return clean.length > 158 ? clean.substring(0, 155).trim() + '...' : clean;
+        }
+
         function initAffiliateWidgets() {
             const container = document.getElementById('articleContent');
             if (!container) return;
@@ -469,8 +478,7 @@
 
             const refreshVillasBtn = document.getElementById('allVillasLink');
             if (refreshVillasBtn) {
-                refreshVillasBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
+                refreshVillasBtn.addEventListener('click', () => {
                     renderStayCards(document.getElementById('villasRandomGrid'), shuffleArray(cachedVillas).slice(0, 4), 'No villas found in places table.');
                     lucide.createIcons();
                 });
@@ -478,8 +486,7 @@
 
             const refreshHotelsBtn = document.getElementById('allHotelsLink');
             if (refreshHotelsBtn) {
-                refreshHotelsBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
+                refreshHotelsBtn.addEventListener('click', () => {
                     renderStayCards(document.getElementById('hotelsRandomGrid'), shuffleArray(cachedHotels).slice(0, 4), 'No hotels found in places table.');
                     lucide.createIcons();
                 });
@@ -582,8 +589,8 @@
                 return;
             }
 
-            const pageTitle = data.title + ' | SpotTribe Bali';
-            const pageDesc = data.description || 'Explore Bali guides on SpotTribe Bali.';
+            const pageTitle = (data.title || 'Bali Guide') + ' | SpotTribe Bali';
+            const pageDesc = formatMetaDescription(data.description || data.summary || data.content || '');
             const currentCanonical = `https://spottribebali.com/article.html?slug=${encodeURIComponent(data.slug)}`;
 
             const contentContainer = document.getElementById('articleContent');
