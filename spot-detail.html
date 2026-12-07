@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   
   <!-- SEO & Open Graph Meta Tags (Dynamic based on Slug) -->
   <title id="metaTitle">Spot Detail — SpotTribe Bali</title>
@@ -21,7 +21,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   
   <style>
-    /* Mencegah efek pull-to-refresh / overscroll bounce di mobile & iPad */
     body {
       overscroll-behavior-y: none;
       -webkit-overflow-scrolling: touch;
@@ -68,7 +67,7 @@
       </div>
       
       <!-- DYNAMIC PRICE / WIDGET KLOOK AFFILIATE BOX -->
-      <div id="priceBoxContainer" class="md:col-span-2 flex items-center justify-center w-full">
+      <div id="priceBoxContainer" class="md:col-span-2 flex items-center justify-center w-full min-h-[130px]">
         <div class="bg-white p-3 rounded-2xl border border-slate-200 text-center shadow-sm w-full">
           <span class="text-[10px] text-slate-400 uppercase font-bold block">Price</span>
           <span id="spotPrice" class="text-xs font-bold text-slate-700 truncate block">Inquiry</span>
@@ -92,7 +91,7 @@
         <h2 class="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Location Map & Navigation
         </h2>
-        <a id="externalMapLink" href="#" target="_blank" class="text-[11px] font-bold text-emerald-600 hover:underline flex items-center gap-1">
+        <a id="externalMapLink" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-emerald-600 hover:underline flex items-center gap-1">
           Open in Google Maps ↗
         </a>
       </div>
@@ -160,7 +159,7 @@
 
         <div id="loginNotice" class="hidden bg-slate-900 text-white p-4 rounded-2xl text-center space-y-2">
           <p class="text-xs font-medium text-slate-300">Sign in with your Google account to submit reviews.</p>
-          <button onclick="signInWithGoogle()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs rounded-xl transition shadow-md inline-flex items-center gap-2">
+          <button type="button" onclick="signInWithGoogle()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs rounded-xl transition shadow-md inline-flex items-center gap-2">
             <span>Continue with Google</span>
           </button>
         </div>
@@ -206,9 +205,9 @@
 
   <!-- IMAGE LIGHTBOX MODAL -->
   <div id="imageModal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4" onclick="closeLightbox()">
-    <div class="relative max-w-4xl max-h-full flex items-center justify-center">
-      <img id="modalImage" src="" class="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl">
-      <button onclick="closeLightbox()" class="absolute top-4 right-4 bg-white/20 hover:bg-white/40 text-white w-10 h-10 rounded-full font-bold flex items-center justify-center backdrop-blur-md">✕</button>
+    <div class="relative max-w-4xl max-h-full flex items-center justify-center" onclick="event.stopPropagation()">
+      <img id="modalImage" src="" alt="Preview" class="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl">
+      <button type="button" onclick="closeLightbox()" class="absolute top-4 right-4 bg-white/20 hover:bg-white/40 text-white w-10 h-10 rounded-full font-bold flex items-center justify-center backdrop-blur-md">✕</button>
     </div>
   </div>
 
@@ -235,6 +234,25 @@
         .replace(/^-+|-+$/g, '');
     }
 
+    function updateSeoMeta(titleText, descText, canonicalUrl, imageUrl) {
+      document.title = titleText;
+      const metaTitleEl = document.getElementById('metaTitle');
+      const metaDescEl = document.getElementById('metaDesc');
+      const canonicalEl = document.getElementById('canonicalLink');
+      const ogUrlEl = document.getElementById('ogUrl');
+      const ogTitleEl = document.getElementById('ogTitle');
+      const ogDescEl = document.getElementById('ogDesc');
+      const ogImageEl = document.getElementById('ogImage');
+
+      if (metaTitleEl) metaTitleEl.textContent = titleText;
+      if (metaDescEl) metaDescEl.setAttribute('content', descText);
+      if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+      if (ogUrlEl) ogUrlEl.setAttribute('content', canonicalUrl);
+      if (ogTitleEl) ogTitleEl.setAttribute('content', titleText);
+      if (ogDescEl) ogDescEl.setAttribute('content', descText);
+      if (ogImageEl) ogImageEl.setAttribute('content', imageUrl);
+    }
+
     async function checkAuthUser() {
       const { data: { user } } = await clientSupabase.auth.getUser();
       const reviewForm = document.getElementById('reviewForm');
@@ -244,7 +262,7 @@
 
       if (user) {
         currentUser = user;
-        const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0];
+        const displayName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email ? user.email.split('@')[0] : 'Nomad Explorer');
         nameInput.value = displayName;
         nameInput.readOnly = true;
         verifiedBadge.classList.remove('hidden');
@@ -269,12 +287,19 @@
 
     async function loadSpotDetail() {
       if (!spotSlug) {
-        alert('Invalid spot URL');
         window.location.href = './index.html';
         return;
       }
 
-      await checkAuthUser();
+      const canonicalPath = `https://spottribebali.com/spot-detail.html?slug=${encodeURIComponent(spotSlug)}`;
+      updateSeoMeta(
+        'Spot Detail — SpotTribe Bali',
+        'Explore curated luxury villas, cozy cafés, and hidden gems across Bali with SpotTribe Bali.',
+        canonicalPath,
+        DEFAULT_CHALLENGE_IMAGE
+      );
+
+      checkAuthUser();
 
       const container = document.getElementById('priceBoxContainer');
       if (container) {
@@ -309,9 +334,11 @@
         document.getElementById('photoUploadContainer').style.display = 'none';
       }
 
-      document.getElementById('spotCover').src = spot.image_url || DEFAULT_CHALLENGE_IMAGE;
+      const coverImage = spot.image_url || DEFAULT_CHALLENGE_IMAGE;
+      document.getElementById('spotCover').src = coverImage;
+      document.getElementById('spotCover').alt = `${spot.name} — ${spot.area || 'Bali'}`;
       document.getElementById('spotTitle').innerText = spot.name;
-      document.getElementById('spotCategoryBadge').innerText = spot.category;
+      document.getElementById('spotCategoryBadge').innerText = spot.category || 'Spot';
       document.getElementById('spotLocation').innerText = '📍 ' + (spot.area || spot.regency || 'Bali');
       
       if (spot.category) {
@@ -323,24 +350,17 @@
       renderDynamicPriceBox(spot);
       renderGalleryGrid(spot);
 
-      const spotTitleText = `${spot.name} — SpotTribe Bali`;
-      const cleanDesc = (spot.description || spot.amenity || `Explore ${spot.name} in ${spot.area || 'Bali'}.`).replace(/<[^>]*>?/gm, '').substring(0, 130) + '...';
-      const canonicalPath = `https://spottribebali.com/spot-detail.html?slug=${createSlug(spot.name)}`;
+      const spotTitleText = `${spot.name} (${spot.area || 'Bali'}) — SpotTribe Bali`;
+      const plainTextDesc = (spot.description || spot.amenity || `Explore ${spot.name} in ${spot.area || 'Bali'} with travel tips and highlights on SpotTribe Bali.`).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+      const cleanDesc = plainTextDesc.length > 155 ? plainTextDesc.substring(0, 152).trim() + '...' : plainTextDesc;
+      const finalCanonical = `https://spottribebali.com/spot-detail.html?slug=${createSlug(spot.name)}`;
 
-      document.title = spotTitleText;
-      document.getElementById('metaTitle').innerText = spotTitleText;
-      document.getElementById('metaDesc').setAttribute('content', cleanDesc);
-      document.getElementById('ogTitle').setAttribute('content', spotTitleText);
-      document.getElementById('ogDesc').setAttribute('content', cleanDesc);
-      document.getElementById('canonicalLink').setAttribute('href', canonicalPath);
-      document.getElementById('ogUrl').setAttribute('content', canonicalPath);
+      updateSeoMeta(spotTitleText, cleanDesc, finalCanonical, coverImage);
 
-      document.getElementById('ogImage').setAttribute('content', spot.image_url || DEFAULT_CHALLENGE_IMAGE);
-
-      const rawDescription = spot.description || spot.amenity || 'Enjoy authentic island vibes at ' + spot.name + '.';
+      const rawDescription = spot.description || spot.amenity || 'Enjoy authentic island vibes at ' + escapeHtml(spot.name) + '.';
       document.getElementById('spotDescription').innerHTML = rawDescription;
       
-      const querySearch = encodeURIComponent(spot.name + ' ' + (spot.area || 'Bali'));
+      const querySearch = encodeURIComponent((spot.name || '') + ' ' + (spot.area || 'Bali'));
       document.getElementById('spotMapIframe').src = `https://maps.google.com/maps?q=${querySearch}&z=16&output=embed`;
       document.getElementById('externalMapLink').href = `https://www.google.com/maps/search/?api=1&query=${querySearch}`;
 
@@ -349,7 +369,7 @@
       if (items.length > 0) {
         amenitiesContainer.innerHTML = items.map(item => `
           <span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
-            ${item.trim()}
+            ${escapeHtml(item.trim())}
           </span>
         `).join('');
       } else {
@@ -372,7 +392,7 @@
         } else if (typeof spot.gallery === 'string') {
           try {
             photos = JSON.parse(spot.gallery);
-          } catch(e) {
+          } catch (e) {
             photos = [];
           }
         }
@@ -384,9 +404,9 @@
       }
 
       section.classList.remove('hidden');
-      grid.innerHTML = photos.map(url => `
-        <div class="relative h-28 rounded-2xl overflow-hidden border border-slate-200 cursor-pointer group bg-slate-100 shadow-sm" onclick="openLightbox('${url}')">
-          <img src="${url}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+      grid.innerHTML = photos.map((url, idx) => `
+        <div class="relative h-28 rounded-2xl overflow-hidden border border-slate-200 cursor-pointer group bg-slate-100 shadow-sm" onclick="openLightbox('${escapeHtml(url)}')">
+          <img src="${escapeHtml(url)}" alt="${escapeHtml(spot.name)} gallery photo ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
           <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition"></div>
         </div>
       `).join('');
@@ -420,7 +440,7 @@
             const uniqueWidgetId = `klook-widget-${spot.id}`;
             
             container.innerHTML = `
-              <div id="${uniqueWidgetId}" class="w-full flex items-center justify-center overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-sm p-3">
+              <div id="${uniqueWidgetId}" class="w-full min-h-[130px] flex items-center justify-center overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-sm p-3">
                 <div class="w-full flex justify-center">
                   ${trimmedCode}
                 </div>
@@ -446,7 +466,7 @@
 
           } else {
             container.innerHTML = `
-              <a href="${trimmedCode}" target="_blank" rel="noopener noreferrer" 
+              <a href="${escapeHtml(trimmedCode)}" target="_blank" rel="noopener noreferrer" 
                  class="relative overflow-hidden flex flex-col items-center justify-center p-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-3xl shadow-md shadow-emerald-600/20 transition-all duration-300 transform hover:scale-[1.02] border border-emerald-400/40 group text-center w-full min-h-[130px]">
                 <span class="absolute top-2 right-2.5 px-2 py-0.5 text-[8px] font-black bg-amber-400 text-slate-950 rounded-full shadow uppercase">
                   PROMO 🔥
@@ -487,7 +507,7 @@
 
       if (currentSpot.category) {
         const catLabel = currentSpot.category.toLowerCase() === 'cafe' ? 'Restaurant' : currentSpot.category;
-        document.getElementById('sameCategoryTitle').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> More ${catLabel}s in Bali`;
+        document.getElementById('sameCategoryTitle').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> More ${escapeHtml(catLabel)}s in Bali`;
       }
 
       const sameCatContainer = document.getElementById('sameCategoryContainer');
@@ -536,11 +556,11 @@
       const name = escapeHtml(spot.name);
       const area = escapeHtml(spot.area || spot.location || 'Bali');
       const category = escapeHtml(spot.category || 'Spot');
-      const rating = spot.rating || '4.5';
+      const rating = escapeHtml(spot.rating || '4.5');
 
       return `
         <a href="./spot-detail.html?slug=${slug}" class="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition group">
-          <img src="${imageUrl}" class="w-16 h-16 rounded-xl object-cover shrink-0 group-hover:scale-105 transition" />
+          <img src="${escapeHtml(imageUrl)}" alt="${name}" class="w-16 h-16 rounded-xl object-cover shrink-0 group-hover:scale-105 transition" />
           <div class="min-w-0 flex-1">
             <span class="text-[9px] font-extrabold text-emerald-600 uppercase tracking-wider block">${category}</span>
             <h4 class="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-600 transition">${name}</h4>
@@ -560,7 +580,7 @@
 
       return `
         <a href="./spot-detail.html?slug=${slug}" class="flex flex-col bg-slate-800/80 hover:bg-slate-800 p-2.5 rounded-2xl border border-slate-700/80 transition group shadow-sm">
-          <img src="${imageUrl}" class="w-full h-24 rounded-xl object-cover mb-2 group-hover:scale-[1.02] transition" />
+          <img src="${escapeHtml(imageUrl)}" alt="${name}" class="w-full h-24 rounded-xl object-cover mb-2 group-hover:scale-[1.02] transition" />
           <span class="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">${category}</span>
           <h4 class="text-xs font-bold text-white truncate group-hover:text-emerald-300 transition mt-0.5">${name}</h4>
           <span class="text-[10px] text-slate-400 truncate mt-1">📍 ${area}</span>
@@ -603,11 +623,11 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold">
-                ${rev.user_name.charAt(0).toUpperCase()}
+                ${escapeHtml((rev.user_name || 'N').charAt(0).toUpperCase())}
               </div>
               <div>
                 <h5 class="text-xs font-bold text-slate-900">${escapeHtml(rev.user_name)}</h5>
-                <span class="text-[10px] text-amber-500 font-bold">★ ${rev.rating}.0</span>
+                <span class="text-[10px] text-amber-500 font-bold">★ ${escapeHtml(rev.rating)}.0</span>
               </div>
             </div>
             <span class="text-[10px] text-slate-400 font-medium">${new Date(rev.created_at).toLocaleDateString()}</span>
@@ -616,7 +636,7 @@
           <p class="text-xs text-slate-600 leading-relaxed font-medium">${escapeHtml(rev.comment)}</p>
 
           ${rev.photo_url ? `
-            <img src="${rev.photo_url}" class="w-full h-44 object-cover rounded-xl border border-slate-100 cursor-pointer" onclick="openLightbox('${rev.photo_url}')" />
+            <img src="${escapeHtml(rev.photo_url)}" alt="Review photo by ${escapeHtml(rev.user_name)}" class="w-full h-44 object-cover rounded-xl border border-slate-100 cursor-pointer" onclick="openLightbox('${escapeHtml(rev.photo_url)}')" />
           ` : ''}
         </div>
       `).join('');
@@ -626,7 +646,6 @@
       e.preventDefault();
       
       if (!currentUser || !currentPlaceId) {
-        alert('Please sign in with Google to submit your review.');
         signInWithGoogle();
         return;
       }
@@ -636,7 +655,7 @@
       btn.disabled = true;
 
       const name = document.getElementById('reviewerName').value;
-      const rating = parseInt(document.getElementById('reviewerRating').value);
+      const rating = parseInt(document.getElementById('reviewerRating').value, 10);
       const comment = document.getElementById('reviewerComment').value;
       const fileInput = document.getElementById('reviewPhoto');
       let uploadedPhotoUrl = null;
@@ -644,9 +663,9 @@
       try {
         if (!isAccommodationSpot && fileInput && fileInput.files && fileInput.files[0]) {
           const file = fileInput.files[0];
-          const fileName = `review_${Date.now()}_${Math.random().toString(36).substring(2,6)}.jpg`;
+          const fileName = `review_${Date.now()}_${Math.random().toString(36).substring(2, 6)}.jpg`;
 
-          const { data: uploadData, error: uploadError } = await clientSupabase.storage
+          const { error: uploadError } = await clientSupabase.storage
             .from('spot-images')
             .upload(fileName, file);
 
@@ -661,7 +680,7 @@
         const { error: insertError } = await clientSupabase
           .from('reviews')
           .insert([{
-            place_id: parseInt(currentPlaceId),
+            place_id: parseInt(currentPlaceId, 10),
             user_name: name,
             rating: rating,
             comment: comment,
