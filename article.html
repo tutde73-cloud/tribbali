@@ -313,6 +313,21 @@
         let cachedHotels = [];
         let currentJournalBackHref = './journal.html';
 
+        function buildArticleCanonicalUrl(slugValue = '') {
+            const cleanSlug = String(slugValue || '').trim();
+            if (!cleanSlug) return 'https://spottribebali.com/article.html';
+            return `https://spottribebali.com/article.html?slug=${encodeURIComponent(cleanSlug)}`;
+        }
+
+        function setArticleCanonicalUrl(slugValue = '') {
+            const canonicalUrl = buildArticleCanonicalUrl(slugValue);
+            const canonicalEl = document.getElementById('canonicalTag');
+            if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+            const ogUrlEl = document.getElementById('ogUrl');
+            if (ogUrlEl) ogUrlEl.setAttribute('content', canonicalUrl);
+            return canonicalUrl;
+        }
+
         function resolveJournalBackHref() {
             const params = new URLSearchParams(window.location.search);
             const fromPage = parseInt(params.get('fromPage') || '', 10);
@@ -558,7 +573,11 @@
             applyJournalBackLinks(currentJournalBackHref);
 
             const params = new URLSearchParams(window.location.search);
-            const slug = params.get('slug');
+            const slug = (params.get('slug') || '').trim();
+
+            if (slug) {
+                setArticleCanonicalUrl(slug);
+            }
 
             if (params.has('fromPage')) {
                 const cleanUrl = new URL(window.location.href);
@@ -589,9 +608,10 @@
                 return;
             }
 
+            const activeSlug = (data.slug || slug).trim();
             const pageTitle = (data.title || 'Bali Guide') + ' | SpotTribe Bali';
             const pageDesc = formatMetaDescription(data.description || data.summary || data.content || '');
-            const currentCanonical = `https://spottribebali.com/article.html?slug=${encodeURIComponent(data.slug)}`;
+            const currentCanonical = setArticleCanonicalUrl(activeSlug);
 
             const contentContainer = document.getElementById('articleContent');
             contentContainer.innerHTML = data.content || '<p>No content available.</p>';
@@ -602,8 +622,6 @@
 
             document.getElementById('pageTitle').textContent = pageTitle;
             document.getElementById('pageDesc').setAttribute('content', pageDesc);
-            document.getElementById('canonicalTag').setAttribute('href', currentCanonical);
-
             document.getElementById('ogTitle').setAttribute('content', pageTitle);
             document.getElementById('ogDesc').setAttribute('content', pageDesc);
             document.getElementById('ogImage').setAttribute('content', coverImage);
@@ -624,7 +642,7 @@
             }
 
             lucide.createIcons();
-            loadRelatedArticles(data.slug);
+            loadRelatedArticles(activeSlug);
         }
 
         fetchArticle();
