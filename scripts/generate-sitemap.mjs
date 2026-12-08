@@ -1,23 +1,39 @@
 import fs from 'node:fs';
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || '').trim();
 const SITE_URL = 'https://spottribebali.com';
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  console.error('Missing SUPABASE_URL or SUPABASE_ANON_KEY environment variables.');
+  process.exit(1);
+}
 
 const headers = {
   apikey: SUPABASE_ANON_KEY,
   Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
 };
 
-async function run() {
-  // Sesuaikan nama tabel ('spots' dan 'articles') & kolom jika di Supabase berbeda
-  const [spotsRes, articlesRes] = await Promise.all([
-    fetch(`${SUPABASE_URL}/rest/v1/spots?select=slug,updated_at,created_at`, { headers }),
-    fetch(`${SUPABASE_URL}/rest/v1/articles?select=slug,updated_at,created_at`, { headers }),
-  ]);
+async function fetchTable(tableName) {
+  const endpoint = `${SUPABASE_URL}/rest/v1/${tableName}?select=slug,updated_at,created_at`;
+  const res = await fetch(endpoint, { headers });
 
-  const spots = spotsRes.ok ? await spotsRes.json() : [];
-  const articles = articlesRes.ok ? await articlesRes.json() : [];
+  if (!res.ok) {
+    const errText = await res.text();
+    console.error(`[${tableName}] HTTP ${res.status} ${res.statusText}: ${errText}`);
+    return [];
+  }
+
+  const data = await res.json();
+  console.log(`[${tableName}] fetched ${Array.isArray(data) ? data.length : 0} rows.`);
+  return Array.isArray(data) ? data : [];
+}
+
+async function run() {
+  const [spots, articles] = await Promise.all([
+    fetchTable('spots'),
+    fetchTable('articles'),
+  ]);
 
   const urlMap = new Map();
   const addUrl = (loc, lastmod = null, changefreq = 'weekly', priority = '0.7') => {
@@ -31,23 +47,19 @@ async function run() {
   addUrl(`${SITE_URL}/community.html`, null, 'daily', '0.8');
 
   // Semua spots unik dari Supabase
-  if (Array.isArray(spots)) {
-    for (const item of spots) {
-      if (!item?.slug) continue;
-      const slug = String(item.slug).trim();
-      const dateStr = (item.updated_at || item.created_at || '').split('T')[0] || null;
-      addUrl(`${SITE_URL}/spot-detail.html?slug=${encodeURIComponent(slug)}`, dateStr, 'weekly', '0.7');
-    }
+  for (const item of spots) {
+    if (!item?.slug) continue;
+    const slug = String(item.slug).trim();
+    const dateStr = (item.updated_at || item.created_at || '').split('T')[0] || null;
+    addUrl(`${SITE_URL}/spot-detail.html?slug=${encodeURIComponent(slug)}`, dateStr, 'weekly', '0.7');
   }
 
   // Semua articles unik dari Supabase
-  if (Array.isArray(articles)) {
-    for (const item of articles) {
-      if (!item?.slug) continue;
-      const slug = String(item.slug).trim();
-      const dateStr = (item.updated_at || item.created_at || '').split('T')[0] || null;
-      addUrl(`${SITE_URL}/article.html?slug=${encodeURIComponent(slug)}`, dateStr, 'weekly', '0.8');
-    }
+  for (const item of articles) {
+    if (!item?.slug) continue;
+    const slug = String(item.slug).trim();
+    const dateStr = (item.updated_at || item.created_at || '').split('T')[0] || null;
+    addUrl(`${SITE_URL}/article.html?slug=${encodeURIComponent(slug)}`, dateStr, 'weekly', '0.8');
   }
 
   const entries = Array.from(urlMap.values())
@@ -70,4 +82,7 @@ ${entries}
   console.log(`Sitemap updated: ${urlMap.size} unique URLs.`);
 }
 
-run();
+run().catch((err) => {
+  console.error('Fatal error generating sitemap:', err);
+  process.exit(1);
+});
