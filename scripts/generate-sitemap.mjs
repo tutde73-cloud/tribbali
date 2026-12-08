@@ -14,8 +14,8 @@ const headers = {
   Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
 };
 
-async function fetchTable(tableName) {
-  const endpoint = `${SUPABASE_URL}/rest/v1/${tableName}?select=slug,updated_at,created_at`;
+async function fetchTable(tableName, selectCols) {
+  const endpoint = `${SUPABASE_URL}/rest/v1/${tableName}?select=${encodeURIComponent(selectCols)}`;
   const res = await fetch(endpoint, { headers });
 
   if (!res.ok) {
@@ -30,9 +30,9 @@ async function fetchTable(tableName) {
 }
 
 async function run() {
-  const [spots, articles] = await Promise.all([
-    fetchTable('spots'),
-    fetchTable('articles'),
+  const [places, articles] = await Promise.all([
+    fetchTable('places', 'id,created_at'),
+    fetchTable('articles', 'slug,created_at'),
   ]);
 
   const urlMap = new Map();
@@ -46,19 +46,19 @@ async function run() {
   addUrl(`${SITE_URL}/category.html`, null, 'weekly', '0.8');
   addUrl(`${SITE_URL}/community.html`, null, 'daily', '0.8');
 
-  // Semua spots unik dari Supabase
-  for (const item of spots) {
-    if (!item?.slug) continue;
-    const slug = String(item.slug).trim();
-    const dateStr = (item.updated_at || item.created_at || '').split('T')[0] || null;
-    addUrl(`${SITE_URL}/spot-detail.html?slug=${encodeURIComponent(slug)}`, dateStr, 'weekly', '0.7');
+  // Semua places unik dari Supabase
+  for (const item of places) {
+    if (item?.id === undefined || item?.id === null) continue;
+    const idVal = String(item.id).trim();
+    const dateStr = (item.created_at || '').split('T')[0] || null;
+    addUrl(`${SITE_URL}/spot-detail.html?id=${encodeURIComponent(idVal)}`, dateStr, 'weekly', '0.7');
   }
 
   // Semua articles unik dari Supabase
   for (const item of articles) {
     if (!item?.slug) continue;
     const slug = String(item.slug).trim();
-    const dateStr = (item.updated_at || item.created_at || '').split('T')[0] || null;
+    const dateStr = (item.created_at || '').split('T')[0] || null;
     addUrl(`${SITE_URL}/article.html?slug=${encodeURIComponent(slug)}`, dateStr, 'weekly', '0.8');
   }
 
