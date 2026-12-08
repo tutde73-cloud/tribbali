@@ -12,7 +12,16 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 const headers = {
   apikey: SUPABASE_ANON_KEY,
   Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+  Range: '0-9999',
 };
+
+function toSlug(value) {
+  return String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 async function fetchTable(tableName, selectCols) {
   const endpoint = `${SUPABASE_URL}/rest/v1/${tableName}?select=${encodeURIComponent(selectCols)}`;
@@ -31,7 +40,7 @@ async function fetchTable(tableName, selectCols) {
 
 async function run() {
   const [places, articles] = await Promise.all([
-    fetchTable('places', 'id,created_at'),
+    fetchTable('places', 'id,name'),
     fetchTable('articles', 'slug,created_at'),
   ]);
 
@@ -46,15 +55,14 @@ async function run() {
   addUrl(`${SITE_URL}/category.html`, null, 'weekly', '0.8');
   addUrl(`${SITE_URL}/community.html`, null, 'daily', '0.8');
 
-  // Semua places unik dari Supabase
+  // Semua spot detail dari tabel 'places' dengan format ?slug=...
   for (const item of places) {
-    if (item?.id === undefined || item?.id === null) continue;
-    const idVal = String(item.id).trim();
-    const dateStr = (item.created_at || '').split('T')[0] || null;
-    addUrl(`${SITE_URL}/spot-detail.html?id=${encodeURIComponent(idVal)}`, dateStr, 'weekly', '0.7');
+    const slug = toSlug(item?.name) || (item?.id != null ? String(item.id).trim() : '');
+    if (!slug) continue;
+    addUrl(`${SITE_URL}/spot-detail.html?slug=${encodeURIComponent(slug)}`, null, 'weekly', '0.7');
   }
 
-  // Semua articles unik dari Supabase
+  // Semua artikel dari tabel 'articles'
   for (const item of articles) {
     if (!item?.slug) continue;
     const slug = String(item.slug).trim();
