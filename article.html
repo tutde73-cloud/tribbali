@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="pageTitle">Loading Article... | SpotTribe Bali</title>
-    <meta name="description" id="pageDesc" content="Explore Bali guides on SpotTribe Bali.">
+    <title id="pageTitle">Bali Travel Guide | SpotTribe Bali</title>
+    <meta name="description" id="pageDesc" content="Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.">
+    <meta name="robots" id="robotsMeta" content="index, follow">
     <link rel="canonical" id="canonicalTag" href="https://spottribebali.com/article.html">
     <link rel="icon" type="image/png" href="./favicon.png">
 
@@ -12,14 +13,14 @@
     <meta property="og:site_name" content="SpotTribe Bali">
     <meta property="og:type" content="article">
     <meta property="og:title" id="ogTitle" content="SpotTribe Bali | Elite Island Journal & Guides">
-    <meta property="og:description" id="ogDesc" content="Explore Bali guides on SpotTribe Bali.">
+    <meta property="og:description" id="ogDesc" content="Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.">
     <meta property="og:image" id="ogImage" content="https://spottribebali.com/favicon.png">
     <meta property="og:url" id="ogUrl" content="https://spottribebali.com/article.html">
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" id="twTitle" content="SpotTribe Bali | Elite Island Journal & Guides">
-    <meta name="twitter:description" id="twDesc" content="Explore Bali guides on SpotTribe Bali.">
+    <meta name="twitter:description" id="twDesc" content="Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.">
     <meta name="twitter:image" id="twImage" content="https://spottribebali.com/favicon.png">
 
     <!-- Tailwind CSS & Lucide Icons -->
@@ -127,7 +128,7 @@
                     <span id="articleDate" class="text-slate-400"></span>
                 </div>
                 <h1 id="articleTitle" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                    Loading Article...
+                    Bali Travel Guide
                 </h1>
             </div>
 
@@ -313,6 +314,17 @@
         let cachedHotels = [];
         let currentJournalBackHref = './journal.html';
 
+        function setRobotsDirective(directive = 'index, follow') {
+            let robotsEl = document.getElementById('robotsMeta') || document.querySelector('meta[name="robots"]');
+            if (!robotsEl) {
+                robotsEl = document.createElement('meta');
+                robotsEl.id = 'robotsMeta';
+                robotsEl.setAttribute('name', 'robots');
+                document.head.appendChild(robotsEl);
+            }
+            robotsEl.setAttribute('content', directive);
+        }
+
         function buildArticleCanonicalUrl(slugValue = '') {
             const cleanSlug = String(slugValue || '').trim();
             if (!cleanSlug) return 'https://spottribebali.com/article.html';
@@ -386,7 +398,7 @@
                 .replace(/<[^>]*>?/gm, '')
                 .replace(/\s+/g, ' ')
                 .trim();
-            if (!clean) return 'Explore Bali guides on SpotTribe Bali.';
+            if (!clean) return 'Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.';
             return clean.length > 158 ? clean.substring(0, 155).trim() + '...' : clean;
         }
 
@@ -487,26 +499,21 @@
             lucide.createIcons();
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            currentJournalBackHref = resolveJournalBackHref();
-            applyJournalBackLinks(currentJournalBackHref);
+        const refreshVillasBtn = document.getElementById('allVillasLink');
+        if (refreshVillasBtn) {
+            refreshVillasBtn.addEventListener('click', () => {
+                renderStayCards(document.getElementById('villasRandomGrid'), shuffleArray(cachedVillas).slice(0, 4), 'No villas found in places table.');
+                lucide.createIcons();
+            });
+        }
 
-            const refreshVillasBtn = document.getElementById('allVillasLink');
-            if (refreshVillasBtn) {
-                refreshVillasBtn.addEventListener('click', () => {
-                    renderStayCards(document.getElementById('villasRandomGrid'), shuffleArray(cachedVillas).slice(0, 4), 'No villas found in places table.');
-                    lucide.createIcons();
-                });
-            }
-
-            const refreshHotelsBtn = document.getElementById('allHotelsLink');
-            if (refreshHotelsBtn) {
-                refreshHotelsBtn.addEventListener('click', () => {
-                    renderStayCards(document.getElementById('hotelsRandomGrid'), shuffleArray(cachedHotels).slice(0, 4), 'No hotels found in places table.');
-                    lucide.createIcons();
-                });
-            }
-        });
+        const refreshHotelsBtn = document.getElementById('allHotelsLink');
+        if (refreshHotelsBtn) {
+            refreshHotelsBtn.addEventListener('click', () => {
+                renderStayCards(document.getElementById('hotelsRandomGrid'), shuffleArray(cachedHotels).slice(0, 4), 'No hotels found in places table.');
+                lucide.createIcons();
+            });
+        }
 
         async function loadRelatedArticles(currentSlug = '') {
             const grid = document.getElementById('relatedArticlesGrid');
@@ -588,8 +595,12 @@
             loadSeparatedVillasAndHotels();
 
             if (!slug) {
+                setRobotsDirective('noindex, follow');
+                document.title = 'Article Not Found | SpotTribe Bali';
+                document.getElementById('pageTitle').textContent = 'Article Not Found | SpotTribe Bali';
                 document.getElementById('articleTitle').textContent = 'Article Not Found';
                 document.getElementById('articleContent').innerHTML = '<p class="text-center text-slate-500">No article specified in the URL.</p>';
+                lucide.createIcons();
                 loadRelatedArticles('');
                 return;
             }
@@ -602,8 +613,12 @@
 
             if (error || !data) {
                 console.error('Error fetching article:', error);
+                setRobotsDirective('noindex, follow');
+                document.title = 'Article Not Found | SpotTribe Bali';
+                document.getElementById('pageTitle').textContent = 'Article Not Found | SpotTribe Bali';
                 document.getElementById('articleTitle').textContent = 'Article Not Found';
                 document.getElementById('articleContent').innerHTML = '<p class="text-center text-slate-500">The article you are looking for does not exist or has been removed.</p>';
+                lucide.createIcons();
                 loadRelatedArticles(slug);
                 return;
             }
@@ -613,6 +628,8 @@
             const pageDesc = formatMetaDescription(data.description || data.summary || data.content || '');
             const currentCanonical = setArticleCanonicalUrl(activeSlug);
 
+            setRobotsDirective('index, follow');
+
             const contentContainer = document.getElementById('articleContent');
             contentContainer.innerHTML = data.content || '<p>No content available.</p>';
             initAffiliateWidgets();
@@ -620,6 +637,7 @@
             const firstImgEl = contentContainer.querySelector('img');
             const coverImage = data.cover_image || data.image_url || data.thumbnail || (firstImgEl ? firstImgEl.src : 'https://spottribebali.com/favicon.png');
 
+            document.title = pageTitle;
             document.getElementById('pageTitle').textContent = pageTitle;
             document.getElementById('pageDesc').setAttribute('content', pageDesc);
             document.getElementById('ogTitle').setAttribute('content', pageTitle);
