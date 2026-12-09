@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Travel Journal & Guides | SpotTribe Bali</title>
-    <meta name="description" content="Explore curated travel guides, luxury stay reviews, and insider tips for your Bali journey by SpotTribe Bali.">
+    <meta name="description" content="Explore curated travel guides, smart itineraries, and local insights for your Bali journey by SpotTribe Bali.">
     <link rel="canonical" href="https://spottribebali.com/journal.html">
     <link rel="icon" type="image/png" href="./favicon.png">
 
@@ -12,7 +12,7 @@
     <meta property="og:site_name" content="SpotTribe Bali">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Travel Journal & Guides | SpotTribe Bali">
-    <meta property="og:description" content="Explore curated travel guides, luxury stay reviews, and insider tips for your Bali journey by SpotTribe Bali.">
+    <meta property="og:description" content="Explore curated travel guides, smart itineraries, and local insights for your Bali journey by SpotTribe Bali.">
     <meta property="og:url" content="https://spottribebali.com/journal.html">
 
     <!-- Tailwind CSS & Lucide Icons -->
@@ -58,7 +58,7 @@
             </span>
             <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">SpotTribe Bali Journal</h2>
             <p class="text-sm sm:text-base text-slate-300 leading-relaxed font-medium">
-                Curated stories, smart budget itineraries, and honest luxury stay reviews across the island, written to guide your ultimate Bali journey.
+                Curated stories, smart budget itineraries, and practical local guides across the island to help plan your Bali journey.
             </p>
         </div>
     </section>
@@ -134,12 +134,17 @@
         }
 
         function sanitizeFilterTerm(str = '') {
-            return String(str).replace(/[,%()]/g, ' ').trim();
+            return String(str).replace(/[,%()"\\]/g, ' ').trim();
         }
 
         function extractFirstImgSrc(html = '') {
             const match = String(html).match(/<img[^>]+src=["']([^"']+)["']/i);
             return match ? match[1] : '';
+        }
+
+        function buildArticleHref(slug = '') {
+            const cleanSlug = String(slug || '').trim();
+            return cleanSlug ? `./article.html?slug=${encodeURIComponent(cleanSlug)}` : './article.html';
         }
 
         function getSavedPage() {
@@ -310,7 +315,7 @@
                     : 'SpotTribe Guide';
 
                 const coverImg = article.image_url || article.cover_image || extractFirstImgSrc(article.content || '');
-                const articleHref = `./article.html?slug=${encodeURIComponent(article.slug || '')}`;
+                const articleHref = buildArticleHref(article.slug || '');
 
                 const card = document.createElement('div');
                 card.className = "bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group relative";
