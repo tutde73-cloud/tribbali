@@ -477,17 +477,31 @@ function renderAffiliateButtonsInHtml(contentHtml = '', fallbackUrl = 'https://w
   const html = String(contentHtml || '');
   if (!html.includes('[Check Rates & Availability]')) return html;
 
-  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (fullMatch, attrs, inner) => {
-    if (!inner.includes('[Check Rates & Availability]')) return fullMatch;
+  return html.replace(
+    /(<p\b[^>]*>[\s\S]*?<\/p>)([\s\S]{0,600}?)(?=<p\b|<h[1-6]\b|$)/gi,
+    (fullMatch, pBlock, followingBlock) => {
+      if (!pBlock.includes('[Check Rates & Availability]')) return fullMatch;
 
-    const nearbyUrlMatch = inner.match(/https?:\/\/[^\s<"]+/i);
-    const targetUrl = nearbyUrlMatch ? nearbyUrlMatch[0] : fallbackUrl;
+      const attrUrlMatch = followingBlock.match(/(?:data-url|data-href|href)=["'](https?:\/\/[^"']+)["']/i);
+      const anyUrlInFollowing = followingBlock.match(/https?:\/\/[^\s"'<>]+/i);
+      const anyUrlInP = pBlock.match(/https?:\/\/[^\s"'<>]+/i);
 
-    const buttonHtml = `<a href="${escapeAttr(targetUrl)}" target="_blank" rel="nofollow sponsored noopener" style="display: inline-block; margin-top: 8px; padding: 8px 16px; background-color: #0d9488; color: #ffffff; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 14px;">Check Rates &amp; Availability →</a>`;
+      const targetUrl =
+        (attrUrlMatch && attrUrlMatch[1]) ||
+        (anyUrlInFollowing && anyUrlInFollowing[0]) ||
+        (anyUrlInP && anyUrlInP[0]) ||
+        fallbackUrl;
 
-    const updatedInner = inner.replace(/\[Check Rates &amp; Availability\]|\[Check Rates & Availability\]/g, buttonHtml);
-    return `<p${attrs}>${updatedInner}</p>`;
-  });
+      const buttonHtml = `<a href="${escapeAttr(targetUrl)}" target="_blank" rel="nofollow sponsored noopener" style="display: inline-block; margin-top: 8px; padding: 8px 16px; background-color: #0d9488; color: #ffffff; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 14px;">Check Rates &amp; Availability →</a>`;
+
+      const updatedPBlock = pBlock.replace(
+        /\[Check Rates &amp; Availability\]|\[Check Rates & Availability\]/g,
+        buttonHtml
+      );
+
+      return `${updatedPBlock}${followingBlock}`;
+    }
+  );
 }
 
 async function fetchArticles() {
