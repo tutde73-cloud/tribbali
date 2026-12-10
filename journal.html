@@ -93,11 +93,7 @@
         </div>
 
         <div id="articleContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Loading State -->
-            <div class="col-span-full text-center py-12">
-                <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-500 border-t-transparent"></div>
-                <p class="text-xs text-slate-400 mt-3 font-medium">Loading journal articles...</p>
-            </div>
+            <!-- Hasil query Supabase dirender secara dinamis -->
         </div>
 
         <!-- PAGINATION CONTROLS -->
@@ -267,13 +263,6 @@
 
             updateClearButtonVisibility();
 
-            container.innerHTML = `
-                <div class="col-span-full text-center py-12">
-                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-500 border-t-transparent"></div>
-                    <p class="text-xs text-slate-400 mt-3 font-medium">Loading journal articles...</p>
-                </div>
-            `;
-
             let queryBuilder = supabaseClient
                 .from('articles')
                 .select('*', { count: 'exact' });
@@ -390,12 +379,15 @@
         }
 
         window.addEventListener('pageshow', (event) => {
-            if (event.persisted) {
-                currentPage = getSavedPage();
-                searchQuery = getSavedSearch();
-                const input = document.getElementById('journalSearchInput');
-                if (input) input.value = searchQuery;
-                syncState(currentPage, searchQuery);
+            const container = document.getElementById('articleContainer');
+            const hasRenderedCards = container && container.querySelector('.group');
+            currentPage = getSavedPage();
+            searchQuery = getSavedSearch();
+            const input = document.getElementById('journalSearchInput');
+            if (input) input.value = searchQuery;
+            syncState(currentPage, searchQuery);
+
+            if (!event.persisted || !hasRenderedCards) {
                 loadArticles();
             }
         });
