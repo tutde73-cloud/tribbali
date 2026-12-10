@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
@@ -433,6 +433,28 @@
     let windowArticlesData = {};
     let currentSpotGalleryUrls = [];
 
+    function slugifyText(str = '') {
+      return String(str || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function parseGalleryArray(gallery) {
+      if (Array.isArray(gallery)) return gallery;
+      if (typeof gallery === 'string' && gallery.trim()) {
+        try {
+          const parsed = JSON.parse(gallery);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      return [];
+    }
+
     // --- HELPER: AUTO COMPRESS IMAGE (Max width 1200px, 80% quality JPEG) ---
     async function compressImageFile(file, maxWidth = 1200, quality = 0.8) {
       return new Promise((resolve) => {
@@ -542,7 +564,9 @@
         windowSpotsData = {};
         data.forEach(s => { windowSpotsData[s.id] = s; });
 
-        container.innerHTML = data.map(spot => `
+        container.innerHTML = data.map(spot => {
+          const spotSlug = slugifyText(spot.slug || spot.name);
+          return `
           <div class="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition gap-4">
             <div class="flex items-center gap-3 min-w-0">
               <img src="${spot.image_url || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=150&q=80'}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-slate-200" />
@@ -552,11 +576,13 @@
               </div>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
+              ${spotSlug ? `<a href="./spots/${encodeURIComponent(spotSlug)}.html" target="_blank" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-xl transition">View</a>` : ''}
               <button onclick="editSpotById(${spot.id})" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Edit</button>
               <button onclick="deleteSpot(${spot.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       } catch (err) {
         container.innerHTML = `<p class="text-rose-500 text-xs text-center py-6">Failed to load places.</p>`;
       }
@@ -577,7 +603,7 @@
       document.getElementById('spotDescription').value = spot.description || '';
       document.getElementById('spotAffiliateWidget').value = spot.affiliate_widget || '';
       
-      currentSpotGalleryUrls = Array.isArray(spot.gallery) ? spot.gallery : (typeof spot.gallery === 'string' ? JSON.parse(spot.gallery || '[]') : []);
+      currentSpotGalleryUrls = parseGalleryArray(spot.gallery);
       updateGalleryPreviewUI();
 
       document.getElementById('formTitle').innerText = "✏️ Edit Spot ID: " + spot.id;
@@ -593,46 +619,59 @@
       let imageUrl = document.getElementById('existingImageUrl').value;
       let rawMapUrl = document.getElementById('spotMapUrl').value.trim();
 
-      if (fileInput.files && fileInput.files[0]) {
-        saveBtn.innerText = "⏳ Compressing & Uploading...";
-        saveBtn.disabled = true;
-        
-        const compressedFile = await compressImageFile(fileInput.files[0]);
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
-        const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
-        
-        if (!uploadError) {
+      saveBtn.disabled = true;
+      const originalBtnText = saveBtn.innerText;
+
+      try {
+        if (fileInput.files && fileInput.files[0]) {
+          saveBtn.innerText = "⏳ Compressing & Uploading...";
+          
+          const compressedFile = await compressImageFile(fileInput.files[0]);
+          const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+          const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
+          
+          if (uploadError) {
+            throw new Error("Upload image failed: " + uploadError.message);
+          }
+
           const { data: pubData } = clientSupabase.storage.from('spot-images').getPublicUrl(fileName);
           imageUrl = pubData.publicUrl;
         }
+
+        saveBtn.innerText = "⏳ Saving...";
+
+        const payload = {
+          name: document.getElementById('spotName').value,
+          category: document.getElementById('spotCategory').value,
+          area: document.getElementById('spotArea').value,
+          rating: document.getElementById('spotRating').value,
+          price_label: document.getElementById('spotPrice').value,
+          image_url: imageUrl,
+          amenity: document.getElementById('spotAmenity').value,
+          description: document.getElementById('spotDescription').value,
+          map_url: rawMapUrl,
+          affiliate_widget: document.getElementById('spotAffiliateWidget').value.trim(),
+          gallery: currentSpotGalleryUrls
+        };
+
+        if (rawId) {
+          const { error } = await clientSupabase.from('places').update(payload).eq('id', Number(rawId));
+          if (error) throw error;
+          alert("Spot updated successfully!");
+        } else {
+          const { error } = await clientSupabase.from('places').insert([payload]);
+          if (error) throw error;
+          alert("Spot added successfully!");
+        }
+
+        resetSpotForm();
+        fetchAdminSpots();
+      } catch (err) {
+        alert("Failed to save spot: " + (err.message || err));
+      } finally {
+        saveBtn.innerText = originalBtnText;
+        saveBtn.disabled = false;
       }
-
-      const payload = {
-        name: document.getElementById('spotName').value,
-        category: document.getElementById('spotCategory').value,
-        area: document.getElementById('spotArea').value,
-        rating: document.getElementById('spotRating').value,
-        price_label: document.getElementById('spotPrice').value,
-        image_url: imageUrl,
-        amenity: document.getElementById('spotAmenity').value,
-        description: document.getElementById('spotDescription').value,
-        map_url: rawMapUrl,
-        affiliate_widget: document.getElementById('spotAffiliateWidget').value.trim(),
-        gallery: currentSpotGalleryUrls
-      };
-
-      if (rawId) {
-        await clientSupabase.from('places').update(payload).eq('id', Number(rawId));
-        alert("Spot updated successfully!");
-      } else {
-        await clientSupabase.from('places').insert([payload]);
-        alert("Spot added successfully!");
-      }
-
-      saveBtn.innerText = "Save Spot to Database";
-      saveBtn.disabled = false;
-      resetSpotForm();
-      fetchAdminSpots();
     }
 
     function resetSpotForm() {
@@ -647,7 +686,11 @@
 
     async function deleteSpot(id) {
       if (!confirm("Delete this spot?")) return;
-      await clientSupabase.from('places').delete().eq('id', id);
+      const { error } = await clientSupabase.from('places').delete().eq('id', id);
+      if (error) {
+        alert("Failed to delete spot: " + error.message);
+        return;
+      }
       fetchAdminSpots();
     }
 
@@ -721,18 +764,24 @@
       saveBtn.innerText = "⏳ Saving...";
       saveBtn.disabled = true;
 
-      if (rawId) {
-        await clientSupabase.from('activities_widgets').update(payload).eq('id', Number(rawId));
-        alert("Widget updated successfully!");
-      } else {
-        await clientSupabase.from('activities_widgets').insert([payload]);
-        alert("Widget added successfully!");
+      try {
+        if (rawId) {
+          const { error } = await clientSupabase.from('activities_widgets').update(payload).eq('id', Number(rawId));
+          if (error) throw error;
+          alert("Widget updated successfully!");
+        } else {
+          const { error } = await clientSupabase.from('activities_widgets').insert([payload]);
+          if (error) throw error;
+          alert("Widget added successfully!");
+        }
+        resetWidgetForm();
+        fetchAdminWidgets();
+      } catch (err) {
+        alert("Failed to save widget: " + (err.message || err));
+      } finally {
+        saveBtn.innerText = "Save Widget to Database";
+        saveBtn.disabled = false;
       }
-
-      saveBtn.innerText = "Save Widget to Database";
-      saveBtn.disabled = false;
-      resetWidgetForm();
-      fetchAdminWidgets();
     }
 
     function resetWidgetForm() {
@@ -744,7 +793,11 @@
 
     async function deleteWidget(id) {
       if (!confirm("Delete this widget?")) return;
-      await clientSupabase.from('activities_widgets').delete().eq('id', id);
+      const { error } = await clientSupabase.from('activities_widgets').delete().eq('id', id);
+      if (error) {
+        alert("Failed to delete widget: " + error.message);
+        return;
+      }
       fetchAdminWidgets();
     }
 
@@ -842,10 +895,7 @@
       const title = document.getElementById('articleTitle').value;
       const slugInput = document.getElementById('articleSlug');
       if (!document.getElementById('articleId').value) {
-        slugInput.value = title.toLowerCase().trim()
-          .replace(/[^\w\s-]/g, '')
-          .replace(/[\s_-]+/g, '-')
-          .replace(/^-+|-+$/g, '');
+        slugInput.value = slugifyText(title);
       }
     }
 
@@ -869,7 +919,7 @@
 
       const payload = {
         title: document.getElementById('articleTitle').value.trim(),
-        slug: document.getElementById('articleSlug').value.trim(),
+        slug: slugifyText(document.getElementById('articleSlug').value || document.getElementById('articleTitle').value),
         description: document.getElementById('articleDescription').value.trim(),
         content: document.getElementById('articleContent').value.trim()
       };
@@ -877,20 +927,24 @@
       saveBtn.innerText = "⏳ Saving Article...";
       saveBtn.disabled = true;
 
-      if (rawId) {
-        const { error } = await clientSupabase.from('articles').update(payload).eq('id', rawId);
-        if (error) alert("Error updating: " + error.message);
-        else alert("Article updated successfully!");
-      } else {
-        const { error } = await clientSupabase.from('articles').insert([payload]);
-        if (error) alert("Error adding: " + error.message);
-        else alert("Article added successfully!");
+      try {
+        if (rawId) {
+          const { error } = await clientSupabase.from('articles').update(payload).eq('id', rawId);
+          if (error) throw error;
+          alert("Article updated successfully!");
+        } else {
+          const { error } = await clientSupabase.from('articles').insert([payload]);
+          if (error) throw error;
+          alert("Article added successfully!");
+        }
+        resetArticleForm();
+        fetchAdminArticles();
+      } catch (err) {
+        alert("Failed to save article: " + (err.message || err));
+      } finally {
+        saveBtn.innerText = "Save Article to Database";
+        saveBtn.disabled = false;
       }
-
-      saveBtn.innerText = "Save Article to Database";
-      saveBtn.disabled = false;
-      resetArticleForm();
-      fetchAdminArticles();
     }
 
     function resetArticleForm() {
@@ -903,7 +957,11 @@
 
     async function deleteArticle(id) {
       if (!confirm("Delete this article?")) return;
-      await clientSupabase.from('articles').delete().eq('id', id);
+      const { error } = await clientSupabase.from('articles').delete().eq('id', id);
+      if (error) {
+        alert("Failed to delete article: " + error.message);
+        return;
+      }
       fetchAdminArticles();
     }
 
