@@ -144,7 +144,7 @@
 
         function buildArticleHref(slug = '') {
             const cleanSlug = String(slug || '').trim();
-            return cleanSlug ? `./article.html?slug=${encodeURIComponent(cleanSlug)}` : './article.html';
+            return cleanSlug ? `./articles/${encodeURIComponent(cleanSlug)}.html` : './journal.html';
         }
 
         function getSavedPage() {
