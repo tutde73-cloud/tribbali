@@ -6,7 +6,7 @@
     <title id="pageTitle">Bali Travel Guide | SpotTribe Bali</title>
     <meta name="description" id="pageDesc" content="Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.">
     <meta name="robots" id="robotsMeta" content="index, follow">
-    <link rel="canonical" id="canonicalTag" href="https://spottribebali.com/article.html">
+    <link rel="canonical" id="canonicalTag" href="https://spottribebali.com/journal.html">
     <link rel="icon" type="image/png" href="./favicon.png">
 
     <!-- Open Graph / Facebook Share Meta Tags -->
@@ -15,7 +15,7 @@
     <meta property="og:title" id="ogTitle" content="SpotTribe Bali | Elite Island Journal & Guides">
     <meta property="og:description" id="ogDesc" content="Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.">
     <meta property="og:image" id="ogImage" content="https://spottribebali.com/favicon.png">
-    <meta property="og:url" id="ogUrl" content="https://spottribebali.com/article.html">
+    <meta property="og:url" id="ogUrl" content="https://spottribebali.com/journal.html">
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
@@ -141,7 +141,7 @@
 
         </article>
 
-        <!-- 1. BOX KHUSUS VILLAS (4 VILLA ACAK DARI TABEL places) -->
+        <!-- 1. BOX KHUSUS VILLAS -->
         <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5" aria-label="Featured Villas">
             <div class="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -159,7 +159,7 @@
             </div>
         </section>
 
-        <!-- 2. BOX KHUSUS HOTELS (4 HOTEL ACAK DARI TABEL places) -->
+        <!-- 2. BOX KHUSUS HOTELS -->
         <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5" aria-label="Featured Hotels">
             <div class="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -177,7 +177,7 @@
             </div>
         </section>
 
-        <!-- 3. ACTIVITIES & EXPERIENCES (4 TOMBOL) -->
+        <!-- 3. ACTIVITIES & EXPERIENCES -->
         <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5" aria-label="Activities and Experiences">
             <div class="flex items-center justify-between gap-3 flex-wrap">
                 <div class="flex items-center gap-2">
@@ -327,8 +327,8 @@
 
         function buildArticleCanonicalUrl(slugValue = '') {
             const cleanSlug = String(slugValue || '').trim();
-            if (!cleanSlug) return 'https://spottribebali.com/article.html';
-            return `https://spottribebali.com/article.html?slug=${encodeURIComponent(cleanSlug)}`;
+            if (!cleanSlug) return 'https://spottribebali.com/journal.html';
+            return `https://spottribebali.com/articles/${encodeURIComponent(cleanSlug)}.html`;
         }
 
         function setArticleCanonicalUrl(slugValue = '') {
@@ -542,7 +542,7 @@
                 }
 
                 grid.innerHTML = items.map(item => {
-                    const href = `./article.html?slug=${encodeURIComponent(item.slug)}`;
+                    const href = `./articles/${encodeURIComponent(item.slug)}.html`;
                     const imgUrl = item.cover_image || item.image_url || item.thumbnail || extractFirstImage(item.content || '');
                     const dateLabel = item.created_at
                         ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
