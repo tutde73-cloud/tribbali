@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
@@ -10,8 +9,6 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   console.error('Missing SUPABASE_URL or SUPABASE_ANON_KEY environment variables.');
   process.exit(1);
 }
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const rootDir = process.cwd();
 const templatePath = path.join(rootDir, 'article.template.html');
@@ -53,7 +50,12 @@ function extractFirstImage(html = '') {
 }
 
 function resolveCoverImage(article = {}) {
-  const raw = article.cover_image || article.image_url || article.thumbnail || extractFirstImage(article.content || '') || '';
+  const raw =
+    article.cover_image ||
+    article.image_url ||
+    article.thumbnail ||
+    extractFirstImage(article.content || '') ||
+    '';
   const trimmed = String(raw).trim();
   if (!trimmed) return `${SITE_URL}/favicon.png`;
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
@@ -85,22 +87,39 @@ function sanitizeSlug(slug = '') {
     .replace(/^-|-$/g, '');
 }
 
+async function fetchArticles() {
+  const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const endpoint = `${baseUrl}/rest/v1/articles?select=*&order=created_at.desc&limit=1000`;
+
+  const res = await fetch(endpoint, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (!res.ok) {
+    const bodyText = await res.text();
+    throw new Error(`Supabase REST error (${res.status}): ${bodyText}`);
+  }
+
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : [];
+}
+
 async function run() {
   const template = await fs.readFile(templatePath, 'utf8');
   await fs.mkdir(outputDir, { recursive: true });
 
-  const { data, error } = await supabase
-    .from('articles')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(1000);
-
-  if (error) {
-    console.error('Failed to fetch articles from Supabase:', error.message);
+  let articles = [];
+  try {
+    articles = await fetchArticles();
+  } catch (err) {
+    console.error('Failed to fetch articles from Supabase:', err.message);
     process.exit(1);
   }
 
-  const articles = Array.isArray(data) ? data : [];
   const generatedFiles = new Set();
 
   for (const article of articles) {
@@ -108,13 +127,16 @@ async function run() {
     if (!slug) continue;
 
     const titleText = String(article.title || 'Bali Travel Guide').trim();
-    const descText = formatDescription(article.description || article.summary || article.content || '');
+    const descText = formatDescription(
+      article.description || article.summary || article.content || ''
+    );
     const canonicalUrl = `${SITE_URL}/articles/${slug}.html`;
     const coverImage = resolveCoverImage(article);
     const dateBadge = formatDateBadge(article.created_at);
-    const contentHtml = article.content && String(article.content).trim()
-      ? String(article.content)
-      : '<p>No content available.</p>';
+    const contentHtml =
+      article.content && String(article.content).trim()
+        ? String(article.content)
+        : '<p>No content available.</p>';
 
     const html = template
       .replaceAll('{{TITLE}}', escapeHtmlText(titleText))
