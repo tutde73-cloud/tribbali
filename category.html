@@ -151,6 +151,7 @@
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const DEFAULT_CHALLENGE_IMAGE = 'https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/IMG_2449.jpeg';
+    const BASE_CATEGORY_URL = 'https://spottribebali.com/category.html';
 
     const urlParams = new URLSearchParams(window.location.search);
     const categoryType = urlParams.get('type') || '';
@@ -175,6 +176,10 @@
         .replace(/[^\w\s-]/g, '')
         .replace(/[\s_-]+/g, '-')
         .replace(/^-+|-+$/g, '');
+    }
+
+    function resolveSpotSlug(spot = {}) {
+      return createSlug(spot.slug || spot.name || '');
     }
 
     function renderAmenitiesBadges(amenityString) {
@@ -206,8 +211,8 @@
       document.getElementById('metaDesc').setAttribute('content', seoDesc);
       document.getElementById('ogTitle').setAttribute('content', seoTitle);
       document.getElementById('ogDesc').setAttribute('content', seoDesc);
-      document.getElementById('canonicalLink').setAttribute('href', window.location.href);
-      document.getElementById('ogUrl').setAttribute('content', window.location.href);
+      document.getElementById('canonicalLink').setAttribute('href', BASE_CATEGORY_URL);
+      document.getElementById('ogUrl').setAttribute('content', BASE_CATEGORY_URL);
 
       try {
         let queryBuilder = clientSupabase.from('places').select('*').range(0, 1999);
@@ -260,9 +265,9 @@
 
       container.innerHTML = paginatedItems.map(spot => {
         const spotImage = spot.image_url || DEFAULT_CHALLENGE_IMAGE;
-        const mapsButtonLink = spot.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.name + ', ' + (spot.area || 'Bali'))}`;
-        const spotSlug = createSlug(spot.name);
-        const detailUrl = `./spot-detail.html?slug=${spotSlug}`;
+        const mapsButtonLink = spot.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((spot.name || '') + ', ' + (spot.area || 'Bali'))}`;
+        const spotSlug = resolveSpotSlug(spot);
+        const detailUrl = spotSlug ? `./spots/${encodeURIComponent(spotSlug)}.html` : `./spot-detail.html?id=${encodeURIComponent(spot.id || '')}`;
 
         return `
           <div onclick="window.location.href='${detailUrl}'" class="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer">
