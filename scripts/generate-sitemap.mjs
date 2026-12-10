@@ -52,6 +52,7 @@ async function run() {
 
   // Halaman utama statis
   addUrl(`${SITE_URL}/`, null, 'daily', '1.0');
+  addUrl(`${SITE_URL}/journal.html`, null, 'daily', '0.9');
   addUrl(`${SITE_URL}/category.html`, null, 'weekly', '0.8');
   addUrl(`${SITE_URL}/community.html`, null, 'daily', '0.8');
 
@@ -62,12 +63,12 @@ async function run() {
     addUrl(`${SITE_URL}/spot-detail.html?slug=${encodeURIComponent(slug)}`, null, 'weekly', '0.7');
   }
 
-  // Semua artikel dari tabel 'articles'
+  // Semua artikel statis dari tabel 'articles'
   for (const item of articles) {
-    if (!item?.slug) continue;
-    const slug = String(item.slug).trim();
+    const slug = toSlug(item?.slug || '');
+    if (!slug) continue;
     const dateStr = (item.created_at || '').split('T')[0] || null;
-    addUrl(`${SITE_URL}/article.html?slug=${encodeURIComponent(slug)}`, dateStr, 'weekly', '0.8');
+    addUrl(`${SITE_URL}/articles/${encodeURIComponent(slug)}.html`, dateStr, 'weekly', '0.8');
   }
 
   const entries = Array.from(urlMap.values())
