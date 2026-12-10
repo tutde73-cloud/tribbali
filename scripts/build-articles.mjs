@@ -20,6 +20,16 @@ const BALI_AREAS = [
   'nusa penida', 'nusa lembongan', 'kintamani', 'lovina', 'amed', 'legian', 'bingin'
 ];
 
+const AUTO_AREAS = [
+  'sanur', 'ubud', 'canggu', 'seminyak',
+  'jimbaran', 'nusa dua', 'uluwatu', 'kuta', 'airport'
+];
+
+const PILLAR_INDICATORS = [
+  'where to stay', 'complete guide', 'bali guide',
+  'best hotels', 'best resorts', 'beachfront hotels'
+];
+
 const TOPIC_KEYWORDS = [
   'beachfront', 'villa', 'resort', 'hotel', 'kids', 'family',
   'harbour', 'harbor', 'fast boat', 'budget', 'affordable', 'luxury',
@@ -204,6 +214,103 @@ function detectArea(article = {}) {
   return BALI_AREAS.find(area => text.includes(area)) || null;
 }
 
+function detectAutoArea(article = {}) {
+  const text = normalizeSearchText(article);
+  return AUTO_AREAS.find(area => text.includes(area)) || null;
+}
+
+function findAutoPillarForArea(area, allArticles) {
+  const areaArticles = allArticles.filter(art => detectAutoArea(art) === area);
+  if (areaArticles.length === 0) return null;
+
+  const scored = areaArticles.map(art => {
+    const titleLower = String(art.title || '').toLowerCase();
+    let score = 0;
+
+    PILLAR_INDICATORS.forEach(word => {
+      if (titleLower.includes(word)) score += 10;
+    });
+
+    if (/vs\.?|kids|cheap|affordable|harbour|harbor|airport to/.test(titleLower)) {
+      score -= 5;
+    }
+
+    return { article: art, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0].article;
+}
+
+function linkPhraseWithoutNestedAnchor(paragraphInner, phrase, href) {
+  const escapedPhrase = String(phrase).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const segments = paragraphInner.split(/(<a\b[^>]*>[\s\S]*?<\/a>)/gi);
+  let linked = false;
+
+  const regex = new RegExp(`\\b(${escapedPhrase})\\b`, 'i');
+  const updated = segments.map(seg => {
+    if (linked || /^<a\b/i.test(seg)) return seg;
+    if (regex.test(seg)) {
+      linked = true;
+      return seg.replace(
+        regex,
+        `<a href="${escapeAttr(href)}" style="color: #0d9488; text-decoration: underline; font-weight: 500;">$1</a>`
+      );
+    }
+    return seg;
+  });
+
+  return { html: updated.join(''), linked };
+}
+
+function applyPhrasePillarLinksToHtml(contentHtml = '', currentArticle, allArticles) {
+  const html = String(contentHtml || '');
+  if (!html.trim()) return '<p>No content available.</p>';
+
+  const area = detectAutoArea(currentArticle);
+  if (!area) return html;
+
+  const pillarArticle = findAutoPillarForArea(area, allArticles);
+  const currentSlug = sanitizeSlug(currentArticle.slug || '');
+  const pillarSlug = sanitizeSlug(pillarArticle?.slug || '');
+
+  if (!pillarSlug || pillarSlug === currentSlug) return html;
+
+  const cleanUrl = `/articles/${pillarSlug}.html`;
+  if (html.includes(cleanUrl)) return html;
+
+  const areaCap = area.replace(/\b\w/g, c => c.toUpperCase());
+  const targetPhrases = [
+    `where to stay in ${areaCap}`,
+    `beachfront hotels in ${areaCap}`,
+    `${areaCap} beachfront hotels`,
+    `${areaCap} hotels on the beach`,
+    `best hotels in ${areaCap}`,
+    `resorts in ${areaCap}`,
+    'beachfront resorts',
+    'garden hotels',
+    'seaside walking path'
+  ];
+
+  let linkedOnce = false;
+
+  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (fullMatch, attrs, inner) => {
+    if (linkedOnce || /<(img|iframe|div|script)\b/i.test(inner)) {
+      return fullMatch;
+    }
+
+    for (const phrase of targetPhrases) {
+      const res = linkPhraseWithoutNestedAnchor(inner, phrase, cleanUrl);
+      if (res.linked) {
+        linkedOnce = true;
+        return `<p${attrs}>${res.html}</p>`;
+      }
+    }
+
+    return fullMatch;
+  });
+}
+
 function rotateArray(list = [], shift = 0) {
   if (!list.length) return [];
   const normalizedShift = ((shift % list.length) + list.length) % list.length;
@@ -227,37 +334,31 @@ function getMeshTargetsForArticle(currentArticle, allArticles, maxLinks = 2) {
 
   if (!candidates.length) return [];
 
-  // 1. Prioritas utama: artikel lain di wilayah yang sama (saling kait dalam satu daerah)
   const sameArea = currentArea
     ? candidates.filter(art => art.area === currentArea)
     : [];
 
-  // 2. Cadangan: artikel lain yang punya topik/kata kunci nyambung
   const sameTopic = candidates.filter(art => {
     if (sameArea.some(s => s.cleanSlug === art.cleanSlug)) return false;
     const candText = normalizeSearchText(art);
     return currentTopics.some(topic => candText.includes(topic));
   });
 
-  // 3. Cadangan terakhir: artikel wilayah lain agar tetap terhubung
   const others = candidates.filter(art => {
     const inSameArea = sameArea.some(s => s.cleanSlug === art.cleanSlug);
     const inSameTopic = sameTopic.some(s => s.cleanSlug === art.cleanSlug);
     return !inSameArea && !inSameTopic;
   });
 
-  const pool = [...sameArea, ...sameTopic, ...others];
   const currentIndex = Math.max(
     0,
     allArticles.findIndex(a => sanitizeSlug(a.slug || '') === currentSlug)
   );
 
-  // Geser urutan berdasarkan index artikel supaya saling mengait secara merata
   const rotatedSameArea = rotateArray(sameArea, currentIndex);
   const rotatedFallback = rotateArray([...sameTopic, ...others], currentIndex);
 
-  const ordered = [...rotatedSameArea, ...rotatedFallback];
-  return ordered.slice(0, maxLinks);
+  return [...rotatedSameArea, ...rotatedFallback].slice(0, maxLinks);
 }
 
 function buildAnchorPhraseForTarget(target, currentArea) {
@@ -282,31 +383,6 @@ function buildAnchorPhraseForTarget(target, currentArea) {
     return `${target.cleanTitle} comparison`;
   }
   return target.cleanTitle;
-}
-
-function linkPhraseInsideParagraph(paragraphInner, phraseText, href) {
-  const escapedPhrase = String(phraseText).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // Pisahkan bagian yang sudah berada di dalam tag <a ...>...</a> agar tidak membungkus link di dalam link
-  const segments = paragraphInner.split(/(<a\b[^>]*>[\s\S]*?<\/a>)/gi);
-  let replaced = false;
-
-  const regex = new RegExp(`\\b(${escapedPhrase})\\b`, 'i');
-  const updatedSegments = segments.map(seg => {
-    if (replaced || /^<a\b/i.test(seg)) return seg;
-    if (regex.test(seg)) {
-      replaced = true;
-      return seg.replace(
-        regex,
-        `<a href="${escapeAttr(href)}" style="color: #0d9488; text-decoration: underline; font-weight: 500;">$1</a>`
-      );
-    }
-    return seg;
-  });
-
-  return {
-    html: updatedSegments.join(''),
-    linked: replaced
-  };
 }
 
 function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
@@ -336,7 +412,6 @@ function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
 
   if (!eligibleIndices.length) return html;
 
-  // Siapkan daftar paragraf yang akan disisipi link
   const paragraphUpdates = new Map();
   paragraphs.forEach((match, idx) => {
     paragraphUpdates.set(idx, { attrs: match[1] || '', inner: match[2] || '' });
@@ -355,7 +430,6 @@ function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
     const href = `/articles/${target.cleanSlug}.html`;
     const entry = paragraphUpdates.get(pIdx);
 
-    // Coba sisipkan di tengah kalimat pada frasa area / topik yang sudah ada di paragraf
     const candidatePhrases = [
       buildAnchorPhraseForTarget(target, currentArea),
       areaCapitalized ? `beachfront hotels in ${areaCapitalized}` : '',
@@ -366,7 +440,7 @@ function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
 
     let insertedInMiddle = false;
     for (const phrase of candidatePhrases) {
-      const res = linkPhraseInsideParagraph(entry.inner, phrase, href);
+      const res = linkPhraseWithoutNestedAnchor(entry.inner, phrase, href);
       if (res.linked) {
         entry.inner = res.html;
         insertedInMiddle = true;
@@ -374,7 +448,6 @@ function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
       }
     }
 
-    // Jika tidak ada kata area/frasa yang cocok di paragraf ini, sisipkan kalimat natural di tengah paragraf
     if (!insertedInMiddle) {
       const anchorLabel = escapeHtmlText(target.cleanTitle);
       const midSentence = ` For more details, see our ${anchorLabel.toLowerCase()} <a href="${escapeAttr(href)}" style="color: #0d9488; text-decoration: underline; font-weight: 500;">guide</a>.`;
@@ -397,6 +470,23 @@ function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
     const idx = currentPIndex++;
     const updated = paragraphUpdates.get(idx);
     return `<p${updated.attrs}>${updated.inner}</p>`;
+  });
+}
+
+function renderAffiliateButtonsInHtml(contentHtml = '', fallbackUrl = 'https://www.klook.com') {
+  const html = String(contentHtml || '');
+  if (!html.includes('[Check Rates & Availability]')) return html;
+
+  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (fullMatch, attrs, inner) => {
+    if (!inner.includes('[Check Rates & Availability]')) return fullMatch;
+
+    const nearbyUrlMatch = inner.match(/https?:\/\/[^\s<"]+/i);
+    const targetUrl = nearbyUrlMatch ? nearbyUrlMatch[0] : fallbackUrl;
+
+    const buttonHtml = `<a href="${escapeAttr(targetUrl)}" target="_blank" rel="nofollow sponsored noopener" style="display: inline-block; margin-top: 8px; padding: 8px 16px; background-color: #0d9488; color: #ffffff; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 14px;">Check Rates &amp; Availability →</a>`;
+
+    const updatedInner = inner.replace(/\[Check Rates &amp; Availability\]|\[Check Rates & Availability\]/g, buttonHtml);
+    return `<p${attrs}>${updatedInner}</p>`;
   });
 }
 
@@ -447,12 +537,14 @@ async function run() {
     const coverImage = resolveCoverImage(article);
     const dateBadge = formatDateBadge(article.created_at);
 
-    const rawContentHtml =
+    let contentHtml =
       article.content && String(article.content).trim()
         ? String(article.content)
         : '<p>No content available.</p>';
 
-    const contentHtml = injectMeshInlineLinks(rawContentHtml, article, articles);
+    contentHtml = applyPhrasePillarLinksToHtml(contentHtml, article, articles);
+    contentHtml = injectMeshInlineLinks(contentHtml, article, articles);
+    contentHtml = renderAffiliateButtonsInHtml(contentHtml, 'https://www.klook.com');
 
     const html = template
       .replaceAll('{{TITLE}}', escapeHtmlText(titleText))
