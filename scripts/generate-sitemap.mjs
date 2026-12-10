@@ -1,7 +1,9 @@
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || '').trim();
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const SITE_URL = 'https://spottribebali.com';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
@@ -9,89 +11,162 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   process.exit(1);
 }
 
-const headers = {
-  apikey: SUPABASE_ANON_KEY,
-  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-  Range: '0-9999',
-};
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
 
-function toSlug(value) {
-  return String(value || '')
+// Daftar halaman statis utama di root (sesuaikan jika ada halaman lain)
+const STATIC_PAGES = [
+  { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0' },
+  { loc: `${SITE_URL}/index.html`, changefreq: 'daily', priority: '0.9' },
+  { loc: `${SITE_URL}/journal.html`, changefreq: 'daily', priority: '0.9' },
+  { loc: `${SITE_URL}/category.html`, changefreq: 'weekly', priority: '0.8' },
+  { loc: `${SITE_URL}/outdoor-activities.html`, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${SITE_URL}/tour-activities.html`, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${SITE_URL}/water-activities.html`, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${SITE_URL}/spa-massage.html`, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${SITE_URL}/community.html`, changefreq: 'weekly', priority: '0.7' }
+];
+
+function sanitizeSlug(rawSlug = '', fallbackTitle = '') {
+  const source = String(rawSlug || '').trim() || String(fallbackTitle || '').trim();
+  return source
     .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\w\s-]/g, '')
+    .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
 
-async function fetchTable(tableName, selectCols) {
-  const endpoint = `${SUPABASE_URL}/rest/v1/${tableName}?select=${encodeURIComponent(selectCols)}`;
-  const res = await fetch(endpoint, { headers });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    console.error(`[${tableName}] HTTP ${res.status} ${res.statusText}: ${errText}`);
-    return [];
-  }
-
-  const data = await res.json();
-  console.log(`[${tableName}] fetched ${Array.isArray(data) ? data.length : 0} rows.`);
-  return Array.isArray(data) ? data : [];
+function escapeXml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
 
-async function run() {
-  const [places, articles] = await Promise.all([
-    fetchTable('places', 'id,name'),
-    fetchTable('articles', 'slug,created_at'),
-  ]);
+function formatLastMod(dateVal) {
+  const d = dateVal ? new Date(dateVal) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    return new Date().toISOString().slice(0, 10);
+  }
+  return d.toISOString().slice(0, 10);
+}
 
-  const urlMap = new Map();
-  const addUrl = (loc, lastmod = null, changefreq = 'weekly', priority = '0.7') => {
-    if (!loc || urlMap.has(loc)) return;
-    urlMap.set(loc, { loc, lastmod, changefreq, priority });
-  };
+async function fetchTable(tableName, orderBy = 'id.asc', limit = 2000) {
+  const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const endpoint = `${baseUrl}/rest/v1/${tableName}?select=*&order=${encodeURIComponent(orderBy)}&limit=${limit}`;
 
-  // Halaman utama statis
-  addUrl(`${SITE_URL}/`, null, 'daily', '1.0');
-  addUrl(`${SITE_URL}/journal.html`, null, 'daily', '0.9');
-  addUrl(`${SITE_URL}/category.html`, null, 'weekly', '0.8');
-  addUrl(`${SITE_URL}/community.html`, null, 'daily', '0.8');
+  const res = await fetch(endpoint, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      Accept: 'application/json',
+    },
+  });
 
-  // Semua spot detail dari tabel 'places' dengan format ?slug=...
-  for (const item of places) {
-    const slug = toSlug(item?.name) || (item?.id != null ? String(item.id).trim() : '');
-    if (!slug) continue;
-    addUrl(`${SITE_URL}/spot-detail.html?slug=${encodeURIComponent(slug)}`, null, 'weekly', '0.7');
+  if (!res.ok) {
+    const bodyText = await res.text();
+    throw new Error(`Supabase REST error on "${tableName}" (${res.status}): ${bodyText}`);
   }
 
-  // Semua artikel statis dari tabel 'articles'
-  for (const item of articles) {
-    const slug = toSlug(item?.slug || '');
-    if (!slug) continue;
-    const dateStr = (item.created_at || '').split('T')[0] || null;
-    addUrl(`${SITE_URL}/articles/${encodeURIComponent(slug)}.html`, dateStr, 'weekly', '0.8');
-  }
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : [];
+}
 
-  const entries = Array.from(urlMap.values())
-    .map((entry) => {
-      const lastmodTag = entry.lastmod ? `\n    <lastmod>${entry.lastmod}</lastmod>` : '';
-      return `  <url>
-    <loc>${entry.loc}</loc>${lastmodTag}
-    <changefreq>${entry.changefreq}</changefreq>
-    <priority>${entry.priority}</priority>
-  </url>`;
+function buildUrlSetXml(entries = []) {
+  const urlsXml = entries
+    .map(item => {
+      const parts = [
+        `    <loc>${escapeXml(item.loc)}</loc>`,
+        item.lastmod ? `    <lastmod>${escapeXml(item.lastmod)}</lastmod>` : '',
+        item.changefreq ? `    <changefreq>${escapeXml(item.changefreq)}</changefreq>` : '',
+        item.priority ? `    <priority>${escapeXml(item.priority)}</priority>` : '',
+      ].filter(Boolean);
+
+      return `  <url>\n${parts.join('\n')}\n  </url>`;
     })
     .join('\n');
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${entries}
-</urlset>\n`;
-
-  fs.writeFileSync('sitemap.xml', xml, 'utf8');
-  console.log(`Sitemap updated: ${urlMap.size} unique URLs.`);
+${urlsXml}
+</urlset>
+`;
 }
 
-run().catch((err) => {
-  console.error('Fatal error generating sitemap:', err);
-  process.exit(1);
-});
+async function run() {
+  let places = [];
+  let articles = [];
+
+  try {
+    [places, articles] = await Promise.all([
+      fetchTable('places', 'id.asc', 2000),
+      fetchTable('articles', 'created_at.desc', 1000),
+    ]);
+  } catch (err) {
+    console.error('Failed to fetch data for sitemap:', err.message);
+    process.exit(1);
+  }
+
+  const today = formatLastMod(new Date());
+  const seenLocs = new Set();
+
+  const spotEntries = [];
+  for (const spot of places) {
+    const slug = sanitizeSlug(spot.slug, spot.name);
+    if (!slug) continue;
+    const loc = `${SITE_URL}/spots/${slug}.html`;
+    if (seenLocs.has(loc)) continue;
+    seenLocs.add(loc);
+
+    spotEntries.push({
+      loc,
+      lastmod: formatLastMod(spot.updated_at || spot.created_at || today),
+      changefreq: 'weekly',
+      priority: '0.8',
+    });
+  }
+
+  const articleEntries = [];
+  for (const article of articles) {
+    const slug = sanitizeSlug(article.slug, article.title);
+    if (!slug) continue;
+    const loc = `${SITE_URL}/articles/${slug}.html`;
+    if (seenLocs.has(loc)) continue;
+    seenLocs.add(loc);
+
+    articleEntries.push({
+      loc,
+      lastmod: formatLastMod(article.updated_at || article.created_at || today),
+      changefreq: 'weekly',
+      priority: '0.8',
+    });
+  }
+
+  const staticEntries = STATIC_PAGES
+    .filter(page => {
+      if (seenLocs.has(page.loc)) return false;
+      seenLocs.add(page.loc);
+      return true;
+    })
+    .map(page => ({
+      ...page,
+      lastmod: today,
+    }));
+
+  const allEntries = [...staticEntries, ...spotEntries, ...articleEntries];
+
+  await Promise.all([
+    fs.writeFile(path.join(rootDir, 'sitemap.xml'), buildUrlSetXml(allEntries), 'utf8'),
+    fs.writeFile(path.join(rootDir, 'sitemap-spots.xml'), buildUrlSetXml(spotEntries), 'utf8'),
+    fs.writeFile(path.join(rootDir, 'sitemap-articles.xml'), buildUrlSetXml(articleEntries), 'utf8'),
+  ]);
+
+  console.log(
+    `Updated sitemaps -> total: ${allEntries.length} (static: ${staticEntries.length}, spots: ${spotEntries.length}, articles: ${articleEntries.length})`
+  );
+}
+
+run();
