@@ -15,7 +15,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-// Daftar halaman statis utama di root (sesuaikan jika ada halaman lain)
 const STATIC_PAGES = [
   { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0' },
   { loc: `${SITE_URL}/index.html`, changefreq: 'daily', priority: '0.9' },
@@ -158,14 +157,10 @@ async function run() {
 
   const allEntries = [...staticEntries, ...spotEntries, ...articleEntries];
 
-  await Promise.all([
-    fs.writeFile(path.join(rootDir, 'sitemap.xml'), buildUrlSetXml(allEntries), 'utf8'),
-    fs.writeFile(path.join(rootDir, 'sitemap-spots.xml'), buildUrlSetXml(spotEntries), 'utf8'),
-    fs.writeFile(path.join(rootDir, 'sitemap-articles.xml'), buildUrlSetXml(articleEntries), 'utf8'),
-  ]);
+  await fs.writeFile(path.join(rootDir, 'sitemap.xml'), buildUrlSetXml(allEntries), 'utf8');
 
   console.log(
-    `Updated sitemaps -> total: ${allEntries.length} (static: ${staticEntries.length}, spots: ${spotEntries.length}, articles: ${articleEntries.length})`
+    `Updated sitemap.xml -> total: ${allEntries.length} (static: ${staticEntries.length}, spots: ${spotEntries.length}, articles: ${articleEntries.length})`
   );
 }
 
