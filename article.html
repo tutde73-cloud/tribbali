@@ -23,6 +23,19 @@
     <meta name="twitter:description" id="twDesc" content="Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.">
     <meta name="twitter:image" id="twImage" content="https://spottribebali.com/favicon.png">
 
+    <!-- Redirect lama (?slug=...) ke halaman statis /articles/<slug>.html -->
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const rawSlug = (params.get('slug') || '').trim();
+            if (rawSlug) {
+                const cleanSlug = rawSlug.replace(/\.html$/i, '');
+                const targetUrl = `./articles/${encodeURIComponent(cleanSlug)}.html`;
+                window.location.replace(targetUrl);
+            }
+        })();
+    </script>
+
     <!-- Tailwind CSS & Lucide Icons -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -583,7 +596,9 @@
             const slug = (params.get('slug') || '').trim();
 
             if (slug) {
-                setArticleCanonicalUrl(slug);
+                const cleanSlug = slug.replace(/\.html$/i, '');
+                window.location.replace(`./articles/${encodeURIComponent(cleanSlug)}.html`);
+                return;
             }
 
             if (params.has('fromPage')) {
@@ -594,73 +609,13 @@
 
             loadSeparatedVillasAndHotels();
 
-            if (!slug) {
-                setRobotsDirective('noindex, follow');
-                document.title = 'Article Not Found | SpotTribe Bali';
-                document.getElementById('pageTitle').textContent = 'Article Not Found | SpotTribe Bali';
-                document.getElementById('articleTitle').textContent = 'Article Not Found';
-                document.getElementById('articleContent').innerHTML = '<p class="text-center text-slate-500">No article specified in the URL.</p>';
-                lucide.createIcons();
-                loadRelatedArticles('');
-                return;
-            }
-
-            const { data, error } = await supabaseClient
-                .from('articles')
-                .select('*')
-                .eq('slug', slug)
-                .single();
-
-            if (error || !data) {
-                console.error('Error fetching article:', error);
-                setRobotsDirective('noindex, follow');
-                document.title = 'Article Not Found | SpotTribe Bali';
-                document.getElementById('pageTitle').textContent = 'Article Not Found | SpotTribe Bali';
-                document.getElementById('articleTitle').textContent = 'Article Not Found';
-                document.getElementById('articleContent').innerHTML = '<p class="text-center text-slate-500">The article you are looking for does not exist or has been removed.</p>';
-                lucide.createIcons();
-                loadRelatedArticles(slug);
-                return;
-            }
-
-            const activeSlug = (data.slug || slug).trim();
-            const pageTitle = (data.title || 'Bali Guide') + ' | SpotTribe Bali';
-            const pageDesc = formatMetaDescription(data.description || data.summary || data.content || '');
-            const currentCanonical = setArticleCanonicalUrl(activeSlug);
-
-            setRobotsDirective('index, follow');
-
-            const contentContainer = document.getElementById('articleContent');
-            contentContainer.innerHTML = data.content || '<p>No content available.</p>';
-            initAffiliateWidgets();
-
-            const firstImgEl = contentContainer.querySelector('img');
-            const coverImage = data.cover_image || data.image_url || data.thumbnail || (firstImgEl ? firstImgEl.src : 'https://spottribebali.com/favicon.png');
-
-            document.title = pageTitle;
-            document.getElementById('pageTitle').textContent = pageTitle;
-            document.getElementById('pageDesc').setAttribute('content', pageDesc);
-            document.getElementById('ogTitle').setAttribute('content', pageTitle);
-            document.getElementById('ogDesc').setAttribute('content', pageDesc);
-            document.getElementById('ogImage').setAttribute('content', coverImage);
-            document.getElementById('ogUrl').setAttribute('content', currentCanonical);
-
-            document.getElementById('twTitle').setAttribute('content', pageTitle);
-            document.getElementById('twDesc').setAttribute('content', pageDesc);
-            document.getElementById('twImage').setAttribute('content', coverImage);
-
-            document.getElementById('articleTitle').textContent = data.title;
-            if (data.created_at) {
-                const formattedDate = new Date(data.created_at).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                });
-                document.getElementById('articleDate').textContent = '•  ' + formattedDate;
-            }
-
+            setRobotsDirective('noindex, follow');
+            document.title = 'Article Not Found | SpotTribe Bali';
+            document.getElementById('pageTitle').textContent = 'Article Not Found | SpotTribe Bali';
+            document.getElementById('articleTitle').textContent = 'Article Not Found';
+            document.getElementById('articleContent').innerHTML = '<p class="text-center text-slate-500">No article specified in the URL.</p>';
             lucide.createIcons();
-            loadRelatedArticles(activeSlug);
+            loadRelatedArticles('');
         }
 
         fetchArticle();
