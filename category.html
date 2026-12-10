@@ -66,10 +66,6 @@
         </div>
       </div>
 
-      <div id="loadingState" class="text-center py-20 text-slate-400 font-medium">
-        Loading curated spots...
-      </div>
-
       <!-- Grid Kartu -->
       <div id="spotsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <!-- Hasil query Supabase dirender secara dinamis -->
@@ -192,7 +188,7 @@
 
     async function loadCategorySpots() {
       const titleEl = document.getElementById('categoryTitle');
-      const loadingEl = document.getElementById('loadingState');
+      const container = document.getElementById('spotsContainer');
 
       let pageHeading = "Category Directory";
       if (categoryType) {
@@ -215,9 +211,7 @@
       document.getElementById('ogUrl').setAttribute('content', BASE_CATEGORY_URL);
 
       try {
-        let queryBuilder = clientSupabase.from('places').select('*').range(0, 1999);
-
-        const { data: places, error } = await queryBuilder;
+        const { data: places, error } = await clientSupabase.from('places').select('*').range(0, 1999);
 
         if (error) throw error;
 
@@ -234,11 +228,10 @@
           filteredPlaces = filteredPlaces.filter(p => (p.name || '').toLowerCase().includes(q));
         }
 
-        loadingEl.style.display = 'none';
         allPlacesData = filteredPlaces;
 
         if (allPlacesData.length === 0) {
-          document.getElementById('spotsContainer').innerHTML = `
+          container.innerHTML = `
             <div class="col-span-full text-center py-16 bg-white rounded-3xl border border-slate-200">
               <p class="text-slate-500 font-semibold text-sm">No spots found in this category yet.</p>
               <a href="./index.html" class="inline-block mt-3 text-xs font-bold text-emerald-600 bg-emerald-50 px-4 py-2 rounded-xl">Back to Explore</a>
@@ -251,7 +244,11 @@
 
       } catch (err) {
         console.error('Error loading category spots:', err);
-        loadingEl.innerText = 'Failed to load data. Please check your connection.';
+        container.innerHTML = `
+          <div class="col-span-full text-center py-16 bg-white rounded-3xl border border-slate-200">
+            <p class="text-rose-500 font-semibold text-sm">Failed to load data. Please check your connection.</p>
+          </div>
+        `;
       }
     }
 
