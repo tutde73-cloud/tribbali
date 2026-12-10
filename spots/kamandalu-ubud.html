@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <!-- SEO & Open Graph Meta Tags (Static Build + Dynamic Fallback) -->
+  <title id="metaTitle">Kamandalu Ubud (Ubud) — SpotTribe Bali</title>
+  <meta id="metaDesc" name="description" content="🥞 Floating Breakfast Pool • 🌾 Rice Terrace View • 🧗 Valley Swing">
+  <link id="canonicalLink" rel="canonical" href="https://spottribebali.com/spots/kamandalu-ubud.html">
+
+  <meta property="og:type" content="website">
+  <meta id="ogUrl" property="og:url" content="https://spottribebali.com/spots/kamandalu-ubud.html">
+  <meta id="ogTitle" property="og:title" content="Kamandalu Ubud (Ubud) — SpotTribe Bali">
+  <meta id="ogDesc" property="og:description" content="🥞 Floating Breakfast Pool • 🌾 Rice Terrace View • 🧗 Valley Swing">
+  <meta id="ogImage" property="og:image" content="https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/1794486983868_0c0pe.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kamandalu Ubud (Ubud) — SpotTribe Bali">
+  <meta name="twitter:description" content="🥞 Floating Breakfast Pool • 🌾 Rice Terrace View • 🧗 Valley Swing">
+  <meta name="twitter:image" content="https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/1794486983868_0c0pe.jpg">
+
+  <!-- Tailwind CSS, Lucide Icons & Supabase -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      overscroll-behavior-y: none;
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body data-spot-slug="kamandalu-ubud" class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen pb-20">
+
+  <!-- TOP BAR -->
+  <header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 h-14 flex items-center justify-between text-white">
+    <a id="backButton" href="../category.html" class="flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-white transition">
+      ← Back to Categories
+    </a>
+    <span class="text-xs font-extrabold tracking-wider text-emerald-400 uppercase">SpotTribe Bali</span>
+  </header>
+
+  <!-- HERO COVER PHOTO -->
+  <div class="relative w-full h-64 sm:h-80 bg-slate-900 overflow-hidden">
+    <img id="spotCover" src="https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/1794486983868_0c0pe.jpg" alt="Kamandalu Ubud — Ubud" class="w-full h-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
+    <div class="absolute bottom-4 left-4 right-4 max-w-2xl mx-auto flex items-end justify-between">
+      <div>
+        <span id="spotCategoryBadge" class="inline-block px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/80 text-white uppercase tracking-wider mb-2">Villas</span>
+        <h1 id="spotTitle" class="text-2xl sm:text-3xl font-black text-white leading-tight">Kamandalu Ubud</h1>
+        <p id="spotLocation" class="text-xs text-slate-300 font-medium mt-1">📍 Ubud</p>
+      </div>
+      <!-- CONTRIBUTOR BADGE -->
+      <div id="contributorBadge" class="hidden bg-black/60 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-xl text-right">
+        <span class="text-[9px] uppercase tracking-widest text-emerald-400 font-extrabold block">Captured by</span>
+        <span id="contributorName" class="text-xs font-bold text-white">Nomad Explorer</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARTICLE CONTENT & DETAILS -->
+  <main class="max-w-2xl mx-auto px-4 py-6 space-y-8">
+
+    <!-- INFO CARDS: RATING DIPERKECIL (1 KOLOM), WIDGET DIPERLEBAR (2 KOLOM) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+      <div class="md:col-span-1 bg-white p-4 rounded-3xl border border-slate-200 text-center shadow-sm flex flex-col items-center justify-center h-full min-h-[130px]">
+        <span class="text-[10px] text-slate-400 uppercase font-extrabold tracking-wider block mb-1">Overall Rating</span>
+        <span id="spotRating" class="text-xl font-black text-amber-500">★ --</span>
+        <span class="text-[9px] text-slate-400 mt-0.5">Verified Experience</span>
+      </div>
+
+      <!-- DYNAMIC PRICE / WIDGET KLOOK AFFILIATE BOX -->
+      <div id="priceBoxContainer" class="md:col-span-2 flex items-center justify-center w-full min-h-[130px]">
+        <div class="bg-white p-3 rounded-2xl border border-slate-200 text-center shadow-sm w-full">
+          <span class="text-[10px] text-slate-400 uppercase font-bold block">Price</span>
+          <span id="spotPrice" class="text-xs font-bold text-slate-700 truncate block">Inquiry</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- GALLERY SECTION (FOTO TAMBAHAN DARI SUPABASE) -->
+    <div id="gallerySection" class="hidden bg-white border border-slate-200 shadow-sm rounded-3xl p-4 sm:p-5 space-y-3">
+      <h2 class="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Photo Gallery
+      </h2>
+      <div id="spotGalleryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+
+    <!-- INTERACTIVE EMBED MAP SECTION -->
+    <div class="bg-white border border-slate-200 shadow-sm rounded-3xl p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Location Map & Navigation
+        </h2>
+        <a id="externalMapLink" href="https://www.google.com/maps/search/?api=1&amp;query=Kamandalu%20Ubud%20Ubud" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-emerald-600 hover:underline flex items-center gap-1">
+          Open in Google Maps ↗
+        </a>
+      </div>
+      <div class="w-full h-36 sm:h-44 rounded-2xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
+        <iframe
+          id="spotMapIframe"
+          width="100%"
+          height="100%"
+          style="border:0;"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          src="https://maps.google.com/maps?q=Kamandalu%20Ubud%20Ubud&amp;z=16&amp;output=embed">
+        </iframe>
+      </div>
+    </div>
+
+    <!-- ARTICLE DESCRIPTION -->
+    <article class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
+      <h2 class="font-extrabold text-base text-slate-900">About this Sanctuary</h2>
+      <div id="spotDescription" class="text-xs leading-relaxed text-slate-600 font-medium space-y-2">
+        <p>Enjoy authentic island vibes at Kamandalu Ubud in Ubud.</p>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100">
+        <h3 class="text-xs font-bold text-slate-800 mb-2">Highlights & Amenities</h3>
+        <div id="spotAmenities" class="flex flex-wrap gap-2">
+          <span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">🥞 Floating Breakfast Pool</span>
+          <span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">🌾 Rice Terrace View</span>
+          <span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">🧗 Valley Swing</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- SMART ROLLING RELATED SPOTS -->
+    <section class="space-y-6 pt-2">
+      <div class="space-y-3">
+        <h3 id="sameCategoryTitle" class="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> More Similar Spots
+        </h3>
+        <div id="sameCategoryContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-slate-900 text-white p-5 rounded-3xl space-y-3 shadow-lg">
+        <div class="flex items-center justify-between">
+          <h3 id="crossCategoryPrompt" class="text-xs font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-2">
+            <span>✨</span> Looking for a great cafe, dining, or a different vibe?
+          </h3>
+        </div>
+        <div id="crossCategoryContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- REVIEWS & COMMUNITY SECTION -->
+    <section class="space-y-6 pt-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Community Reviews & Photos</h3>
+          <p class="text-xs text-slate-500">Real experiences uploaded by Tribe Explorers</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-3xl border border-emerald-200 shadow-sm space-y-4">
+        <h4 id="reviewFormTitle" class="font-bold text-sm text-slate-900 flex items-center gap-2">
+          <span>📸</span> Share Your Experience & Update Spot Cover
+        </h4>
+
+        <div id="loginNotice" class="hidden bg-slate-900 text-white p-4 rounded-2xl text-center space-y-2">
+          <p class="text-xs font-medium text-slate-300">Sign in with your Google account to submit reviews.</p>
+          <button type="button" onclick="signInWithGoogle()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs rounded-xl transition shadow-md inline-flex items-center gap-2">
+            <span>Continue with Google</span>
+          </button>
+        </div>
+
+        <form id="reviewForm" onsubmit="handleReviewSubmit(event)" class="space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-600">Your Name / Nomad Handle</label>
+              <span id="verifiedBadge" class="hidden text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">✓ Google Account</span>
+            </div>
+            <input type="text" id="reviewerName" required placeholder="e.g. Alex (Germany)" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 bg-slate-50 font-bold text-slate-700">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Rating</label>
+            <select id="reviewerRating" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white font-bold text-slate-700">
+              <option value="5">★★★★★ (5.0 - Incredible)</option>
+              <option value="4">★★★★☆ (4.0 - Great Spot)</option>
+              <option value="3">★★★☆☆ (3.0 - Average)</option>
+              <option value="2">★★☆☆☆ (2.0 - Below Expectations)</option>
+              <option value="1">★☆☆☆☆ (1.0 - Poor)</option>
+            </select>
+          </div>
+          <div id="photoUploadContainer">
+            <label id="photoLabel" class="block text-xs font-bold text-slate-600 mb-1">Upload Photo (Will become main cover if first!)</label>
+            <input type="file" id="reviewPhoto" accept="image/*" class="w-full text-xs border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Your Review / Tips for others</label>
+            <textarea id="reviewerComment" rows="3" required placeholder="How was the vibe, wifi, or food? Any insider tips?" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500"></textarea>
+          </div>
+          <button type="submit" id="submitReviewBtn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition shadow-md shadow-emerald-600/20">
+            Submit Review
+          </button>
+        </form>
+      </div>
+
+      <div id="reviewsListContainer" class="space-y-4">
+        <p class="text-xs text-slate-400 italic text-center py-4">Loading reviews...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div id="imageModal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4" onclick="closeLightbox()">
+    <div class="relative max-w-4xl max-h-full flex items-center justify-center" onclick="event.stopPropagation()">
+      <img id="modalImage" src="" alt="Preview" class="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl">
+      <button type="button" onclick="closeLightbox()" class="absolute top-4 right-4 bg-white/20 hover:bg-white/40 text-white w-10 h-10 rounded-full font-bold flex items-center justify-center backdrop-blur-md">✕</button>
+    </div>
+  </div>
+
+  <!-- SUPABASE & PAGE SCRIPT -->
+  <script>
+    const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
+    const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const DEFAULT_CHALLENGE_IMAGE = 'https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/IMG_2449.jpeg';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const spotSlug = urlParams.get('slug') || document.body.getAttribute('data-spot-slug') || '';
+    let currentPlaceId = null;
+    let currentUser = null;
+    let isAccommodationSpot = false;
+
+    function createSlug(text) {
+      return String(text || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function normalizeRelativeUrl(url) {
+      const clean = String(url || '').trim();
+      if (!clean) return '';
+      if (clean.startsWith('./')) return `../${clean.slice(2)}`;
+      return clean;
+    }
+
+    function updateSeoMeta(titleText, descText, canonicalUrl, imageUrl) {
+      document.title = titleText;
+      const metaTitleEl = document.getElementById('metaTitle');
+      const metaDescEl = document.getElementById('metaDesc');
+      const canonicalEl = document.getElementById('canonicalLink');
+      const ogUrlEl = document.getElementById('ogUrl');
+      const ogTitleEl = document.getElementById('ogTitle');
+      const ogDescEl = document.getElementById('ogDesc');
+      const ogImageEl = document.getElementById('ogImage');
+
+      if (metaTitleEl) metaTitleEl.textContent = titleText;
+      if (metaDescEl) metaDescEl.setAttribute('content', descText);
+      if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+      if (ogUrlEl) ogUrlEl.setAttribute('content', canonicalUrl);
+      if (ogTitleEl) ogTitleEl.setAttribute('content', titleText);
+      if (ogDescEl) ogDescEl.setAttribute('content', descText);
+      if (ogImageEl) ogImageEl.setAttribute('content', imageUrl);
+    }
+
+    async function checkAuthUser() {
+      const { data: { user } } = await clientSupabase.auth.getUser();
+      const reviewForm = document.getElementById('reviewForm');
+      const loginNotice = document.getElementById('loginNotice');
+      const nameInput = document.getElementById('reviewerName');
+      const verifiedBadge = document.getElementById('verifiedBadge');
+
+      if (user) {
+        currentUser = user;
+        const displayName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email ? user.email.split('@')[0] : 'Nomad Explorer');
+        nameInput.value = displayName;
+        nameInput.readOnly = true;
+        verifiedBadge.classList.remove('hidden');
+        loginNotice.classList.add('hidden');
+        reviewForm.classList.remove('hidden');
+      } else {
+        currentUser = null;
+        verifiedBadge.classList.add('hidden');
+        loginNotice.classList.remove('hidden');
+        reviewForm.classList.add('hidden');
+      }
+    }
+
+    async function signInWithGoogle() {
+      await clientSupabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.href
+        }
+      });
+    }
+
+    async function loadSpotDetail() {
+      if (!spotSlug) {
+        window.location.href = '../index.html';
+        return;
+      }
+
+      checkAuthUser();
+
+      const container = document.getElementById('priceBoxContainer');
+      if (container) {
+        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">Loading rates...</div>`;
+      }
+
+      const { data: places, error } = await clientSupabase
+        .from('places')
+        .select('*')
+        .range(0, 1999);
+
+      if (error || !places) {
+        document.getElementById('spotTitle').innerText = 'Spot Not Found';
+        return;
+      }
+
+      const spot = places.find(p => createSlug(p.slug || p.name) === spotSlug);
+
+      if (!spot) {
+        document.getElementById('spotTitle').innerText = 'Spot Not Found';
+        document.getElementById('spotDescription').innerText = 'The requested place could not be found or has been removed.';
+        return;
+      }
+
+      currentPlaceId = spot.id;
+
+      const category = (spot.category || '').toLowerCase();
+      isAccommodationSpot = ['villa', 'coliving', 'hotel', 'resort', 'stay', 'accommodation'].some(cat => category.includes(cat));
+
+      if (isAccommodationSpot) {
+        document.getElementById('reviewFormTitle').innerHTML = `<span>📸</span> Share Your Experience & Review`;
+        document.getElementById('photoUploadContainer').style.display = 'none';
+      }
+
+      const coverImage = spot.image_url || DEFAULT_CHALLENGE_IMAGE;
+      document.getElementById('spotCover').src = coverImage;
+      document.getElementById('spotCover').alt = `${spot.name} — ${spot.area || 'Bali'}`;
+      document.getElementById('spotTitle').innerText = spot.name;
+      document.getElementById('spotCategoryBadge').innerText = spot.category || 'Spot';
+      document.getElementById('spotLocation').innerText = '📍 ' + (spot.area || spot.regency || 'Bali');
+
+      if (spot.category) {
+        const backLabel = spot.category.toLowerCase() === 'cafe' ? 'Restaurants' : `${spot.category}s`;
+        document.getElementById('backButton').href = `../category.html?type=${encodeURIComponent(spot.category)}`;
+        document.getElementById('backButton').innerText = `← Back to ${backLabel}`;
+      }
+
+      renderDynamicPriceBox(spot);
+      renderGalleryGrid(spot);
+
+      const finalSlug = createSlug(spot.slug || spot.name);
+      const spotTitleText = `${spot.name} (${spot.area || 'Bali'}) — SpotTribe Bali`;
+      const plainTextDesc = (spot.description || spot.amenity || `Explore ${spot.name} in ${spot.area || 'Bali'} with travel tips and highlights on SpotTribe Bali.`).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+      const cleanDesc = plainTextDesc.length > 155 ? plainTextDesc.substring(0, 152).trim() + '...' : plainTextDesc;
+      const finalCanonical = `https://spottribebali.com/spots/${finalSlug}.html`;
+
+      updateSeoMeta(spotTitleText, cleanDesc, finalCanonical, coverImage);
+
+      const rawDescription = spot.description || spot.amenity || 'Enjoy authentic island vibes at ' + escapeHtml(spot.name) + '.';
+      document.getElementById('spotDescription').innerHTML = rawDescription;
+
+      const querySearch = encodeURIComponent((spot.name || '') + ' ' + (spot.area || 'Bali'));
+      document.getElementById('spotMapIframe').src = `https://maps.google.com/maps?q=${querySearch}&z=16&output=embed`;
+      document.getElementById('externalMapLink').href = `https://www.google.com/maps/search/?api=1&query=${querySearch}`;
+
+      const amenitiesContainer = document.getElementById('spotAmenities');
+      const items = (spot.amenity || '').split(/[•,]/).filter(i => i.trim());
+      if (items.length > 0) {
+        amenitiesContainer.innerHTML = items.map(item => `
+          <span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+            ${escapeHtml(item.trim())}
+          </span>
+        `).join('');
+      } else {
+        amenitiesContainer.innerHTML = `<span class="text-xs text-slate-400 italic">No specific facilities listed.</span>`;
+      }
+
+      renderSmartRelatedSpots(spot, places);
+      loadReviews();
+    }
+
+    function renderGalleryGrid(spot) {
+      const section = document.getElementById('gallerySection');
+      const grid = document.getElementById('spotGalleryGrid');
+
+      let photos = [];
+      if (spot.gallery) {
+        if (Array.isArray(spot.gallery)) {
+          photos = spot.gallery;
+        } else if (typeof spot.gallery === 'string') {
+          try {
+            photos = JSON.parse(spot.gallery);
+          } catch (e) {
+            photos = [];
+          }
+        }
+      }
+
+      if (!photos || photos.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      grid.innerHTML = photos.map((url, idx) => `
+        <div class="relative h-28 rounded-2xl overflow-hidden border border-slate-200 cursor-pointer group bg-slate-100 shadow-sm" onclick="openLightbox('${escapeHtml(url)}')">
+          <img src="${escapeHtml(url)}" alt="${escapeHtml(spot.name)} gallery photo ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+          <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition"></div>
+        </div>
+      `).join('');
+    }
+
+    function openLightbox(url) {
+      const modal = document.getElementById('imageModal');
+      const modalImg = document.getElementById('modalImage');
+      modalImg.src = url;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('imageModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderDynamicPriceBox(spot) {
+      const container = document.getElementById('priceBoxContainer');
+      if (!container) return;
+
+      if (isAccommodationSpot) {
+        const widgetCode = spot.affiliate_widget || spot.affiliate_url || spot.traveloka_url;
+
+        if (widgetCode && String(widgetCode).trim() !== '' && String(widgetCode).trim().toLowerCase() !== 'null') {
+          const trimmedCode = String(widgetCode).trim();
+
+          if (trimmedCode.includes('<ins') || trimmedCode.includes('<script')) {
+            const uniqueWidgetId = `klook-widget-${spot.id}`;
+
+            container.innerHTML = `
+              <div id="${uniqueWidgetId}" class="w-full min-h-[130px] flex items-center justify-center overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-sm p-3">
+                <div class="w-full flex justify-center">
+                  ${trimmedCode}
+                </div>
+              </div>
+            `;
+
+            setTimeout(() => {
+              const targetContainer = document.getElementById(uniqueWidgetId);
+              if (!targetContainer) return;
+
+              const scripts = targetContainer.querySelectorAll('script');
+              scripts.forEach(oldScript => {
+                const newScript = document.createElement('script');
+                Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                if (oldScript.src) {
+                  newScript.src = oldScript.src;
+                } else {
+                  newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+                }
+                oldScript.parentNode.replaceChild(newScript, oldScript);
+              });
+            }, 150);
+
+          } else {
+            container.innerHTML = `
+              <a href="${escapeHtml(trimmedCode)}" target="_blank" rel="noopener noreferrer"
+                 class="relative overflow-hidden flex flex-col items-center justify-center p-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-3xl shadow-md shadow-emerald-600/20 transition-all duration-300 transform hover:scale-[1.02] border border-emerald-400/40 group text-center w-full min-h-[130px]">
+                <span class="absolute top-2 right-2.5 px-2 py-0.5 text-[8px] font-black bg-amber-400 text-slate-950 rounded-full shadow uppercase">
+                  PROMO 🔥
+                </span>
+                <span class="text-[10px] font-bold text-emerald-100 uppercase tracking-wider block">PRICE & BOOKING</span>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <span class="text-sm font-black text-white group-hover:underline leading-tight">Check Rates & Deals</span>
+                </div>
+              </a>
+            `;
+          }
+        } else {
+          container.innerHTML = `
+            <div class="bg-slate-100 p-4 rounded-3xl border border-slate-200 text-center shadow-sm w-full min-h-[130px] flex flex-col justify-center opacity-70 cursor-not-allowed">
+              <span class="text-[10px] text-slate-400 uppercase font-bold block">PRICE & BOOKING</span>
+              <span class="text-xs font-bold text-slate-400 truncate block mt-1">Rates Unavailable</span>
+            </div>
+          `;
+        }
+      } else {
+        container.innerHTML = `
+          <div class="bg-white p-4 rounded-3xl border border-slate-200 text-center shadow-sm w-full min-h-[130px] flex flex-col justify-center">
+            <span class="text-[10px] text-slate-400 uppercase font-bold block">Price</span>
+            <span id="spotPrice" class="text-xs font-bold text-slate-700 truncate block mt-1">${escapeHtml(spot.price_label || spot.price || 'Contact for Rates')}</span>
+          </div>
+        `;
+      }
+    }
+
+    function renderSmartRelatedSpots(currentSpot, allPlaces) {
+      const otherPlaces = allPlaces.filter(p => p.id !== currentSpot.id);
+
+      const sameCatPlaces = otherPlaces.filter(p =>
+        (p.category || '').toLowerCase() === (currentSpot.category || '').toLowerCase()
+      );
+      shuffleArray(sameCatPlaces);
+      const selectedSameCat = sameCatPlaces.slice(0, 2);
+
+      if (currentSpot.category) {
+        const catLabel = currentSpot.category.toLowerCase() === 'cafe' ? 'Restaurant' : currentSpot.category;
+        document.getElementById('sameCategoryTitle').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> More ${escapeHtml(catLabel)}s in Bali`;
+      }
+
+      const sameCatContainer = document.getElementById('sameCategoryContainer');
+      if (selectedSameCat.length > 0) {
+        sameCatContainer.innerHTML = selectedSameCat.map(spot => createSpotCardHtml(spot)).join('');
+      } else {
+        shuffleArray(otherPlaces);
+        const fallback = otherPlaces.slice(0, 2);
+        sameCatContainer.innerHTML = fallback.map(spot => createSpotCardHtml(spot)).join('');
+      }
+
+      const crossCatPlaces = otherPlaces.filter(p =>
+        (p.category || '').toLowerCase() !== (currentSpot.category || '').toLowerCase()
+      );
+      shuffleArray(crossCatPlaces);
+      const selectedCrossCat = crossCatPlaces.slice(0, 3);
+
+      const prompts = [
+        "✨ Looking for great cafes, dining, or a different vibe?",
+        "🌴 Want to explore scenic beaches or hidden natural destinations?",
+        "💡 Need recommendations for hangout spots or exciting activities?",
+        "🌊 Check out these other must-visit spots around Bali:"
+      ];
+      const randomPrompt = prompts[Math.floor(Math.random() * prompts.length)];
+      document.getElementById('crossCategoryPrompt').innerHTML = `<span>✨</span> ${randomPrompt}`;
+
+      const crossCatContainer = document.getElementById('crossCategoryContainer');
+      if (selectedCrossCat.length > 0) {
+        crossCatContainer.innerHTML = selectedCrossCat.map(spot => createDarkSpotCardHtml(spot)).join('');
+      } else {
+        crossCatContainer.innerHTML = `<p class="text-xs text-slate-400 italic">Explore more amazing spots on the home map.</p>`;
+      }
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function createSpotCardHtml(spot) {
+      const slug = createSlug(spot.slug || spot.name);
+      const imageUrl = normalizeRelativeUrl(spot.image_url || spot.image || DEFAULT_CHALLENGE_IMAGE);
+      const name = escapeHtml(spot.name);
+      const area = escapeHtml(spot.area || spot.location || 'Bali');
+      const category = escapeHtml(spot.category || 'Spot');
+      const rating = escapeHtml(spot.rating || '4.5');
+
+      return `
+        <a href="./${slug}.html" class="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition group">
+          <img src="${escapeHtml(imageUrl)}" alt="${name}" class="w-16 h-16 rounded-xl object-cover shrink-0 group-hover:scale-105 transition" />
+          <div class="min-w-0 flex-1">
+            <span class="text-[9px] font-extrabold text-emerald-600 uppercase tracking-wider block">${category}</span>
+            <h4 class="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-600 transition">${name}</h4>
+            <p class="text-[10px] text-slate-500 truncate mt-0.5">📍 ${area}</p>
+            <span class="text-[10px] font-bold text-amber-500 mt-1 inline-block">★ ${rating}</span>
+          </div>
+        </a>
+      `;
+    }
+
+    function createDarkSpotCardHtml(spot) {
+      const slug = createSlug(spot.slug || spot.name);
+      const imageUrl = normalizeRelativeUrl(spot.image_url || spot.image || DEFAULT_CHALLENGE_IMAGE);
+      const name = escapeHtml(spot.name);
+      const area = escapeHtml(spot.area || spot.location || 'Bali');
+      const category = escapeHtml(spot.category || 'Spot');
+
+      return `
+        <a href="./${slug}.html" class="flex flex-col bg-slate-800/80 hover:bg-slate-800 p-2.5 rounded-2xl border border-slate-700/80 transition group shadow-sm">
+          <img src="${escapeHtml(imageUrl)}" alt="${name}" class="w-full h-24 rounded-xl object-cover mb-2 group-hover:scale-[1.02] transition" />
+          <span class="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">${category}</span>
+          <h4 class="text-xs font-bold text-white truncate group-hover:text-emerald-300 transition mt-0.5">${name}</h4>
+          <span class="text-[10px] text-slate-400 truncate mt-1">📍 ${area}</span>
+        </a>
+      `;
+    }
+
+    async function loadReviews() {
+      if (!currentPlaceId) return;
+      const container = document.getElementById('reviewsListContainer');
+      const { data: reviews, error } = await clientSupabase
+        .from('reviews')
+        .select('*')
+        .eq('place_id', currentPlaceId)
+        .order('id', { ascending: false });
+
+      if (error || !reviews || reviews.length === 0) {
+        document.getElementById('spotRating').innerText = '★ New';
+        container.innerHTML = `
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 text-center space-y-1 shadow-sm">
+            <p class="text-xs font-bold text-slate-700">No reviews yet!</p>
+            <p class="text-[11px] text-slate-400">Be the first nomad to upload a photo and review this spot.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const totalRating = reviews.reduce((sum, rev) => sum + (parseFloat(rev.rating) || 0), 0);
+      const avgRating = (totalRating / reviews.length).toFixed(1);
+      document.getElementById('spotRating').innerText = `★ ${avgRating} (${reviews.length})`;
+
+      const latestReviewWithPhoto = reviews.find(r => r.photo_url);
+      if (latestReviewWithPhoto && !isAccommodationSpot) {
+        document.getElementById('contributorName').innerText = latestReviewWithPhoto.user_name;
+        document.getElementById('contributorBadge').classList.remove('hidden');
+      }
+
+      container.innerHTML = reviews.map(rev => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold">
+                ${escapeHtml((rev.user_name || 'N').charAt(0).toUpperCase())}
+              </div>
+              <div>
+                <h5 class="text-xs font-bold text-slate-900">${escapeHtml(rev.user_name)}</h5>
+                <span class="text-[10px] text-amber-500 font-bold">★ ${escapeHtml(rev.rating)}.0</span>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-medium">${new Date(rev.created_at).toLocaleDateString()}</span>
+          </div>
+
+          <p class="text-xs text-slate-600 leading-relaxed font-medium">${escapeHtml(rev.comment)}</p>
+
+          ${rev.photo_url ? `
+            <img src="${escapeHtml(rev.photo_url)}" alt="Review photo by ${escapeHtml(rev.user_name)}" class="w-full h-44 object-cover rounded-xl border border-slate-100 cursor-pointer" onclick="openLightbox('${escapeHtml(rev.photo_url)}')" />
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function handleReviewSubmit(e) {
+      e.preventDefault();
+
+      if (!currentUser || !currentPlaceId) {
+        signInWithGoogle();
+        return;
+      }
+
+      const btn = document.getElementById('submitReviewBtn');
+      btn.innerText = 'Submitting...';
+      btn.disabled = true;
+
+      const name = document.getElementById('reviewerName').value;
+      const rating = parseInt(document.getElementById('reviewerRating').value, 10);
+      const comment = document.getElementById('reviewerComment').value;
+      const fileInput = document.getElementById('reviewPhoto');
+      let uploadedPhotoUrl = null;
+
+      try {
+        if (!isAccommodationSpot && fileInput && fileInput.files && fileInput.files[0]) {
+          const file = fileInput.files[0];
+          const fileName = `review_${Date.now()}_${Math.random().toString(36).substring(2, 6)}.jpg`;
+
+          const { error: uploadError } = await clientSupabase.storage
+            .from('spot-images')
+            .upload(fileName, file);
+
+          if (!uploadError) {
+            const { data: publicURLData } = clientSupabase.storage
+              .from('spot-images')
+              .getPublicUrl(fileName);
+            uploadedPhotoUrl = publicURLData.publicUrl;
+          }
+        }
+
+        const { error: insertError } = await clientSupabase
+          .from('reviews')
+          .insert([{
+            place_id: parseInt(currentPlaceId, 10),
+            user_name: name,
+            rating: rating,
+            comment: comment,
+            photo_url: uploadedPhotoUrl
+          }]);
+
+        if (insertError) throw insertError;
+
+        if (!isAccommodationSpot && uploadedPhotoUrl) {
+          await clientSupabase
+            .from('places')
+            .update({ image_url: uploadedPhotoUrl })
+            .eq('id', currentPlaceId);
+
+          document.getElementById('spotCover').src = uploadedPhotoUrl;
+          document.getElementById('contributorName').innerText = name;
+          document.getElementById('contributorBadge').classList.remove('hidden');
+        }
+
+        alert('Review submitted successfully!');
+        document.getElementById('reviewerComment').value = '';
+        if (fileInput) fileInput.value = '';
+        loadReviews();
+
+      } catch (err) {
+        alert('Failed to submit review: ' + err.message);
+      } finally {
+        btn.innerText = isAccommodationSpot ? 'Submit Review' : 'Submit Review & Photo';
+        btn.disabled = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    loadSpotDetail();
+  </script>
+</body>
+</html>
