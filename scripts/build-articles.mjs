@@ -14,6 +14,100 @@ const rootDir = process.cwd();
 const templatePath = path.join(rootDir, 'article.template.html');
 const outputDir = path.join(rootDir, 'articles');
 
+const SMALL_WORDS = new Set([
+  'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'nor',
+  'of', 'on', 'or', 'so', 'the', 'to', 'up', 'yet', 'with', 'vs', 'via'
+]);
+
+const SPECIAL_WORDS = new Map([
+  ['bali', 'Bali'],
+  ['ubud', 'Ubud'],
+  ['kuta', 'Kuta'],
+  ['seminyak', 'Seminyak'],
+  ['canggu', 'Canggu'],
+  ['sanur', 'Sanur'],
+  ['uluwatu', 'Uluwatu'],
+  ['nusa dua', 'Nusa Dua'],
+  ['nusa penida', 'Nusa Penida'],
+  ['nusa lembongan', 'Nusa Lembongan'],
+  ['gili trawangan', 'Gili Trawangan'],
+  ['gili air', 'Gili Air'],
+  ['kintamani', 'Kintamani'],
+  ['lovina', 'Lovina'],
+  ['amed', 'Amed'],
+  ['jimbaran', 'Jimbaran'],
+  ['legian', 'Legian'],
+  ['bingin', 'Bingin'],
+  ['padang padang', 'Padang Padang'],
+  ['tanah lot', 'Tanah Lot'],
+  ['besakih', 'Besakih'],
+  ['ulun danu', 'Ulun Danu'],
+  ['ngurah rai', 'Ngurah Rai'],
+  ['atv', 'ATV'],
+  ['spa', 'Spa'],
+  ['vip', 'VIP'],
+  ['2026', '2026'],
+  ['2027', '2027']
+]);
+
+function capitalizeWordToken(token = '') {
+  if (!token) return token;
+  const lower = token.toLowerCase();
+  if (SPECIAL_WORDS.has(lower)) {
+    return SPECIAL_WORDS.get(lower);
+  }
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+function toTitleCase(rawTitle = '') {
+  const cleaned = String(rawTitle || '').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return 'Bali Travel Guide';
+
+  let withPhrases = cleaned.toLowerCase();
+  for (const [phrase, proper] of SPECIAL_WORDS.entries()) {
+    if (phrase.includes(' ')) {
+      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      withPhrases = withPhrases.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), proper);
+    }
+  }
+
+  const words = withPhrases.split(' ');
+  return words
+    .map((word, idx) => {
+      if (/[A-Z]/.test(word.slice(1)) || /^\d+$/.test(word)) {
+        return word;
+      }
+
+      const cleanLower = word.toLowerCase();
+      if (SPECIAL_WORDS.has(cleanLower)) {
+        return SPECIAL_WORDS.get(cleanLower);
+      }
+
+      const isFirst = idx === 0;
+      const isLast = idx === words.length - 1;
+      const prevEndsColon = idx > 0 && words[idx - 1].endsWith(':');
+
+      if (!isFirst && !isLast && !prevEndsColon && SMALL_WORDS.has(cleanLower)) {
+        return cleanLower;
+      }
+
+      return word
+        .split('-')
+        .map((part, pIdx) => {
+          const partLower = part.toLowerCase();
+          if (SPECIAL_WORDS.has(partLower)) {
+            return SPECIAL_WORDS.get(partLower);
+          }
+          if (pIdx > 0 && SMALL_WORDS.has(partLower)) {
+            return partLower;
+          }
+          return capitalizeWordToken(part);
+        })
+        .join('-');
+    })
+    .join(' ');
+}
+
 function escapeAttr(str = '') {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -126,7 +220,7 @@ async function run() {
     const slug = sanitizeSlug(article.slug || '');
     if (!slug) continue;
 
-    const titleText = String(article.title || 'Bali Travel Guide').trim();
+    const titleText = toTitleCase(article.title || 'Bali Travel Guide');
     const descText = formatDescription(
       article.description || article.summary || article.content || ''
     );
