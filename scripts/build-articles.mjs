@@ -14,6 +14,18 @@ const rootDir = process.cwd();
 const templatePath = path.join(rootDir, 'article.template.html');
 const outputDir = path.join(rootDir, 'articles');
 
+const BALI_AREAS = [
+  'sanur', 'jimbaran', 'ubud', 'canggu',
+  'seminyak', 'nusa dua', 'uluwatu', 'kuta', 'airport',
+  'nusa penida', 'nusa lembongan', 'kintamani', 'lovina', 'amed', 'legian', 'bingin'
+];
+
+const TOPIC_KEYWORDS = [
+  'beachfront', 'villa', 'resort', 'hotel', 'kids', 'family',
+  'harbour', 'harbor', 'fast boat', 'budget', 'affordable', 'luxury',
+  'surf', 'spa', 'massage', 'waterfall', 'snorkeling', 'sunset', 'dinner', 'seafood'
+];
+
 const SMALL_WORDS = new Set([
   'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'nor',
   'of', 'on', 'or', 'so', 'the', 'to', 'up', 'yet', 'with', 'vs', 'via'
@@ -181,6 +193,213 @@ function sanitizeSlug(slug = '') {
     .replace(/^-|-$/g, '');
 }
 
+function normalizeSearchText(article = {}) {
+  return `${article.title || ''} ${article.slug || ''}`
+    .toLowerCase()
+    .replace(/-/g, ' ');
+}
+
+function detectArea(article = {}) {
+  const text = normalizeSearchText(article);
+  return BALI_AREAS.find(area => text.includes(area)) || null;
+}
+
+function rotateArray(list = [], shift = 0) {
+  if (!list.length) return [];
+  const normalizedShift = ((shift % list.length) + list.length) % list.length;
+  return [...list.slice(normalizedShift), ...list.slice(0, normalizedShift)];
+}
+
+function getMeshTargetsForArticle(currentArticle, allArticles, maxLinks = 2) {
+  const currentSlug = sanitizeSlug(currentArticle.slug || '');
+  const currentArea = detectArea(currentArticle);
+  const currentText = normalizeSearchText(currentArticle);
+  const currentTopics = TOPIC_KEYWORDS.filter(topic => currentText.includes(topic));
+
+  const candidates = allArticles
+    .map(art => ({
+      ...art,
+      cleanSlug: sanitizeSlug(art.slug || ''),
+      cleanTitle: toTitleCase(art.title || 'Bali Travel Guide'),
+      area: detectArea(art)
+    }))
+    .filter(art => art.cleanSlug && art.cleanSlug !== currentSlug);
+
+  if (!candidates.length) return [];
+
+  // 1. Prioritas utama: artikel lain di wilayah yang sama (saling kait dalam satu daerah)
+  const sameArea = currentArea
+    ? candidates.filter(art => art.area === currentArea)
+    : [];
+
+  // 2. Cadangan: artikel lain yang punya topik/kata kunci nyambung
+  const sameTopic = candidates.filter(art => {
+    if (sameArea.some(s => s.cleanSlug === art.cleanSlug)) return false;
+    const candText = normalizeSearchText(art);
+    return currentTopics.some(topic => candText.includes(topic));
+  });
+
+  // 3. Cadangan terakhir: artikel wilayah lain agar tetap terhubung
+  const others = candidates.filter(art => {
+    const inSameArea = sameArea.some(s => s.cleanSlug === art.cleanSlug);
+    const inSameTopic = sameTopic.some(s => s.cleanSlug === art.cleanSlug);
+    return !inSameArea && !inSameTopic;
+  });
+
+  const pool = [...sameArea, ...sameTopic, ...others];
+  const currentIndex = Math.max(
+    0,
+    allArticles.findIndex(a => sanitizeSlug(a.slug || '') === currentSlug)
+  );
+
+  // Geser urutan berdasarkan index artikel supaya saling mengait secara merata
+  const rotatedSameArea = rotateArray(sameArea, currentIndex);
+  const rotatedFallback = rotateArray([...sameTopic, ...others], currentIndex);
+
+  const ordered = [...rotatedSameArea, ...rotatedFallback];
+  return ordered.slice(0, maxLinks);
+}
+
+function buildAnchorPhraseForTarget(target, currentArea) {
+  const areaCapitalized = currentArea
+    ? currentArea.replace(/\b\w/g, c => c.toUpperCase())
+    : '';
+
+  const targetText = normalizeSearchText(target);
+  if (/kids|family/.test(targetText)) {
+    return `${areaCapitalized ? areaCapitalized + ' ' : ''}family-friendly stay guide`.trim();
+  }
+  if (/harbour|harbor|fast boat/.test(targetText)) {
+    return `${areaCapitalized ? areaCapitalized + ' ' : ''}harbour & fast boat guide`.trim();
+  }
+  if (/affordable|budget|cheap/.test(targetText)) {
+    return `affordable ${areaCapitalized ? areaCapitalized + ' ' : ''}stays guide`.trim();
+  }
+  if (/beachfront/.test(targetText)) {
+    return `${areaCapitalized ? areaCapitalized + ' ' : ''}beachfront hotel guide`.trim();
+  }
+  if (/vs/.test(targetText)) {
+    return `${target.cleanTitle} comparison`;
+  }
+  return target.cleanTitle;
+}
+
+function linkPhraseInsideParagraph(paragraphInner, phraseText, href) {
+  const escapedPhrase = String(phraseText).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Pisahkan bagian yang sudah berada di dalam tag <a ...>...</a> agar tidak membungkus link di dalam link
+  const segments = paragraphInner.split(/(<a\b[^>]*>[\s\S]*?<\/a>)/gi);
+  let replaced = false;
+
+  const regex = new RegExp(`\\b(${escapedPhrase})\\b`, 'i');
+  const updatedSegments = segments.map(seg => {
+    if (replaced || /^<a\b/i.test(seg)) return seg;
+    if (regex.test(seg)) {
+      replaced = true;
+      return seg.replace(
+        regex,
+        `<a href="${escapeAttr(href)}" style="color: #0d9488; text-decoration: underline; font-weight: 500;">$1</a>`
+      );
+    }
+    return seg;
+  });
+
+  return {
+    html: updatedSegments.join(''),
+    linked: replaced
+  };
+}
+
+function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
+  const html = String(contentHtml || '');
+  if (!html.trim()) return '<p>No content available.</p>';
+
+  const targets = getMeshTargetsForArticle(currentArticle, allArticles, 2);
+  if (!targets.length) return html;
+
+  const currentArea = detectArea(currentArticle);
+  const availableTargets = targets.filter(
+    t => !html.includes(`/articles/${t.cleanSlug}.html`)
+  );
+  if (!availableTargets.length) return html;
+
+  const paragraphs = [...html.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)];
+  if (!paragraphs.length) return html;
+
+  const eligibleIndices = [];
+  paragraphs.forEach((match, idx) => {
+    const inner = match[2] || '';
+    const hasMedia = /<(img|iframe|div|script)\b/i.test(inner);
+    if (!hasMedia && stripTags(inner).length >= 75) {
+      eligibleIndices.push(idx);
+    }
+  });
+
+  if (!eligibleIndices.length) return html;
+
+  // Siapkan daftar paragraf yang akan disisipi link
+  const paragraphUpdates = new Map();
+  paragraphs.forEach((match, idx) => {
+    paragraphUpdates.set(idx, { attrs: match[1] || '', inner: match[2] || '' });
+  });
+
+  const areaCapitalized = currentArea
+    ? currentArea.replace(/\b\w/g, c => c.toUpperCase())
+    : '';
+
+  let targetCursor = 0;
+
+  for (const pIdx of eligibleIndices) {
+    if (targetCursor >= availableTargets.length) break;
+
+    const target = availableTargets[targetCursor];
+    const href = `/articles/${target.cleanSlug}.html`;
+    const entry = paragraphUpdates.get(pIdx);
+
+    // Coba sisipkan di tengah kalimat pada frasa area / topik yang sudah ada di paragraf
+    const candidatePhrases = [
+      buildAnchorPhraseForTarget(target, currentArea),
+      areaCapitalized ? `beachfront hotels in ${areaCapitalized}` : '',
+      areaCapitalized ? `where to stay in ${areaCapitalized}` : '',
+      areaCapitalized ? `best hotels in ${areaCapitalized}` : '',
+      areaCapitalized
+    ].filter(Boolean);
+
+    let insertedInMiddle = false;
+    for (const phrase of candidatePhrases) {
+      const res = linkPhraseInsideParagraph(entry.inner, phrase, href);
+      if (res.linked) {
+        entry.inner = res.html;
+        insertedInMiddle = true;
+        break;
+      }
+    }
+
+    // Jika tidak ada kata area/frasa yang cocok di paragraf ini, sisipkan kalimat natural di tengah paragraf
+    if (!insertedInMiddle) {
+      const anchorLabel = escapeHtmlText(target.cleanTitle);
+      const midSentence = ` For more details, see our ${anchorLabel.toLowerCase()} <a href="${escapeAttr(href)}" style="color: #0d9488; text-decoration: underline; font-weight: 500;">guide</a>.`;
+      const sentences = entry.inner.match(/[^.!?]+[.!?]+(?:\s|$)/g);
+      if (sentences && sentences.length >= 2) {
+        const midIdx = Math.floor(sentences.length / 2);
+        sentences[midIdx] = `${sentences[midIdx].trimEnd()}${midSentence} `;
+        entry.inner = sentences.join('').trimEnd();
+      } else {
+        entry.inner = `${entry.inner.trimEnd()}${midSentence}`;
+      }
+    }
+
+    paragraphUpdates.set(pIdx, entry);
+    targetCursor++;
+  }
+
+  let currentPIndex = 0;
+  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, () => {
+    const idx = currentPIndex++;
+    const updated = paragraphUpdates.get(idx);
+    return `<p${updated.attrs}>${updated.inner}</p>`;
+  });
+}
+
 async function fetchArticles() {
   const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
   const endpoint = `${baseUrl}/rest/v1/articles?select=*&order=created_at.desc&limit=1000`;
@@ -227,10 +446,13 @@ async function run() {
     const canonicalUrl = `${SITE_URL}/articles/${slug}.html`;
     const coverImage = resolveCoverImage(article);
     const dateBadge = formatDateBadge(article.created_at);
-    const contentHtml =
+
+    const rawContentHtml =
       article.content && String(article.content).trim()
         ? String(article.content)
         : '<p>No content available.</p>';
+
+    const contentHtml = injectMeshInlineLinks(rawContentHtml, article, articles);
 
     const html = template
       .replaceAll('{{TITLE}}', escapeHtmlText(titleText))
