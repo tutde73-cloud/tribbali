@@ -374,11 +374,11 @@
         </section>
 
         <!-- 5. MORE BALI GUIDES & ARTICLES -->
-        <section class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6" aria-label="More Bali Guides">
+        <section id="relatedArticlesSection" class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6" aria-label="More Bali Guides">
             <div class="flex items-center justify-between gap-4 flex-wrap">
                 <div>
                     <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600">Keep Exploring</span>
-                    <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">More Bali Guides &amp; Articles</h2>
+                    <h2 id="relatedArticlesHeading" class="text-xl font-extrabold text-slate-900 tracking-tight">More Bali Guides &amp; Articles</h2>
                 </div>
                 <a href="../journal.html" class="journal-back-link inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
                     <span>All Journal Guides</span>
@@ -406,6 +406,11 @@
 
         const SPOT_DETAIL_PAGE = '../spot-detail.html';
         const JOURNAL_PAGE_STORAGE_KEY = 'spottribe_journal_page';
+
+        const BALI_AREAS = [
+            'sanur', 'jimbaran', 'ubud', 'canggu',
+            'seminyak', 'nusa dua', 'uluwatu', 'kuta', 'airport'
+        ];
 
         let cachedVillas = [];
         let cachedHotels = [];
@@ -577,28 +582,72 @@
             });
         }
 
+        function normalizeAreaText(article = {}) {
+            return `${article.title || ''} ${article.slug || ''}`
+                .toLowerCase()
+                .replace(/-/g, ' ');
+        }
+
+        function getRelatedArticles(currentArticle, allArticles, limit = 4) {
+            const currentText = normalizeAreaText(currentArticle);
+            const matchedArea = BALI_AREAS.find(area => currentText.includes(area));
+
+            const otherArticles = allArticles.filter(art => art && art.slug && art.slug !== currentArticle.slug);
+
+            if (!matchedArea) {
+                return shuffleArray(otherArticles).slice(0, limit);
+            }
+
+            const sameAreaArticles = shuffleArray(otherArticles.filter(art => {
+                const text = normalizeAreaText(art);
+                return text.includes(matchedArea);
+            }));
+
+            const fallbackArticles = shuffleArray(otherArticles.filter(art => {
+                const text = normalizeAreaText(art);
+                return !text.includes(matchedArea);
+            }));
+
+            return [...sameAreaArticles, ...fallbackArticles].slice(0, limit);
+        }
+
+        function updateRelatedHeading(currentArticle, headingElement) {
+            const currentText = normalizeAreaText(currentArticle);
+            const matchedArea = BALI_AREAS.find(area => currentText.includes(area));
+
+            if (matchedArea && headingElement) {
+                const formattedArea = matchedArea.replace(/\b\w/g, char => char.toUpperCase());
+                headingElement.textContent = `More ${formattedArea} Guides & Articles`;
+            }
+        }
+
+        function getRenderedCurrentArticle() {
+            const slug = document.body.getAttribute('data-article-slug') || '';
+            const title = document.getElementById('articleTitle')?.textContent?.trim() || '';
+            return { slug, title };
+        }
+
         async function loadRelatedArticles() {
             const grid = document.getElementById('relatedArticlesGrid');
             if (!grid) return;
 
-            const currentSlug = document.body.getAttribute('data-article-slug') || '';
+            const currentArticle = getRenderedCurrentArticle();
+            const headingEl = document.getElementById('relatedArticlesHeading');
+            updateRelatedHeading(currentArticle, headingEl);
 
             try {
                 const { data, error } = await supabaseClient
                     .from('articles')
                     .select('*')
                     .order('created_at', { ascending: false })
-                    .limit(30);
+                    .limit(50);
 
-                if (error) {
+                if (error || !Array.isArray(data)) {
                     grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">Explore more travel tips on the <a href="${escapeHtml(currentJournalBackHref)}" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
                     return;
                 }
 
-                const filtered = (Array.isArray(data) ? data : [])
-                    .filter(item => item && item.slug && item.slug !== currentSlug);
-
-                const items = shuffleArray(filtered).slice(0, 4);
+                const items = getRelatedArticles(currentArticle, data, 4);
 
                 if (!items.length) {
                     grid.innerHTML = `<div class="col-span-full text-xs text-slate-500">More Bali travel guides coming soon on the <a href="${escapeHtml(currentJournalBackHref)}" class="text-emerald-600 font-bold underline">SpotTribe Journal</a>.</div>`;
