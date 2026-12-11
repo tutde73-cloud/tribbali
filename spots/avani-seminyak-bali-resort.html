@@ -257,25 +257,6 @@
       return clean;
     }
 
-    function updateSeoMeta(titleText, descText, canonicalUrl, imageUrl) {
-      document.title = titleText;
-      const metaTitleEl = document.getElementById('metaTitle');
-      const metaDescEl = document.getElementById('metaDesc');
-      const canonicalEl = document.getElementById('canonicalLink');
-      const ogUrlEl = document.getElementById('ogUrl');
-      const ogTitleEl = document.getElementById('ogTitle');
-      const ogDescEl = document.getElementById('ogDesc');
-      const ogImageEl = document.getElementById('ogImage');
-
-      if (metaTitleEl) metaTitleEl.textContent = titleText;
-      if (metaDescEl) metaDescEl.setAttribute('content', descText);
-      if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
-      if (ogUrlEl) ogUrlEl.setAttribute('content', canonicalUrl);
-      if (ogTitleEl) ogTitleEl.setAttribute('content', titleText);
-      if (ogDescEl) ogDescEl.setAttribute('content', descText);
-      if (ogImageEl) ogImageEl.setAttribute('content', imageUrl);
-    }
-
     async function checkAuthUser() {
       const { data: { user } } = await clientSupabase.auth.getUser();
       const reviewForm = document.getElementById('reviewForm');
@@ -327,15 +308,12 @@
         .range(0, 1999);
 
       if (error || !places) {
-        document.getElementById('spotTitle').innerText = 'Spot Not Found';
         return;
       }
 
       const spot = places.find(p => createSlug(p.slug || p.name) === spotSlug);
 
       if (!spot) {
-        document.getElementById('spotTitle').innerText = 'Spot Not Found';
-        document.getElementById('spotDescription').innerText = 'The requested place could not be found or has been removed.';
         return;
       }
 
@@ -349,13 +327,6 @@
         document.getElementById('photoUploadContainer').style.display = 'none';
       }
 
-      const coverImage = spot.image_url || DEFAULT_CHALLENGE_IMAGE;
-      document.getElementById('spotCover').src = coverImage;
-      document.getElementById('spotCover').alt = `${spot.name} — ${spot.area || 'Bali'}`;
-      document.getElementById('spotTitle').innerText = spot.name;
-      document.getElementById('spotCategoryBadge').innerText = spot.category || 'Spot';
-      document.getElementById('spotLocation').innerText = '📍 ' + (spot.area || spot.regency || 'Bali');
-
       if (spot.category) {
         const backLabel = spot.category.toLowerCase() === 'cafe' ? 'Restaurants' : `${spot.category}s`;
         document.getElementById('backButton').href = `../category.html?type=${encodeURIComponent(spot.category)}`;
@@ -364,34 +335,6 @@
 
       renderDynamicPriceBox(spot);
       renderGalleryGrid(spot);
-
-      const finalSlug = createSlug(spot.slug || spot.name);
-      const spotTitleText = `${spot.name} (${spot.area || 'Bali'}) — SpotTribe Bali`;
-      const plainTextDesc = (spot.description || spot.amenity || `Explore ${spot.name} in ${spot.area || 'Bali'} with travel tips and highlights on SpotTribe Bali.`).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
-      const cleanDesc = plainTextDesc.length > 155 ? plainTextDesc.substring(0, 152).trim() + '...' : plainTextDesc;
-      const finalCanonical = `https://spottribebali.com/spots/${finalSlug}.html`;
-
-      updateSeoMeta(spotTitleText, cleanDesc, finalCanonical, coverImage);
-
-      const rawDescription = spot.description || spot.amenity || 'Enjoy authentic island vibes at ' + escapeHtml(spot.name) + '.';
-      document.getElementById('spotDescription').innerHTML = rawDescription;
-
-      const querySearch = encodeURIComponent((spot.name || '') + ' ' + (spot.area || 'Bali'));
-      document.getElementById('spotMapIframe').src = `https://maps.google.com/maps?q=${querySearch}&z=16&output=embed`;
-      document.getElementById('externalMapLink').href = `https://www.google.com/maps/search/?api=1&query=${querySearch}`;
-
-      const amenitiesContainer = document.getElementById('spotAmenities');
-      const items = (spot.amenity || '').split(/[•,]/).filter(i => i.trim());
-      if (items.length > 0) {
-        amenitiesContainer.innerHTML = items.map(item => `
-          <span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
-            ${escapeHtml(item.trim())}
-          </span>
-        `).join('');
-      } else {
-        amenitiesContainer.innerHTML = `<span class="text-xs text-slate-400 italic">No specific facilities listed.</span>`;
-      }
-
       renderSmartRelatedSpots(spot, places);
       loadReviews();
     }
