@@ -1,4 +1,4 @@
-<<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
@@ -128,7 +128,7 @@
             <label class="block text-xs font-extrabold text-sky-900 uppercase tracking-wide">📸 Hotel Photo Gallery Uploader (Multiple Images)</label>
             <p class="text-[11px] text-slate-600">Pilih satu atau banyak foto sekaligus untuk galeri hotel ini. Sistem akan otomatis mengompres dan menyimpannya.</p>
             
-            <input type="file" id="spotGalleryFiles" accept="image/*" multiple onchange="handleUploadSpotGallery(event)" class="w-full text-xs border border-sky-300 rounded-xl px-2 py-1.5 bg-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-700 cursor-pointer">
+            <input type="file" id="spotGalleryFiles" accept="image/*" multiple onchange="handleUploadSpotGallery(event)" class="w-full text-xs border border-sky-300 rounded-xl px-2 py-1.5 bg-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-700 cursor-pointer">
             
             <div id="adminSpotGalleryPreview" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
               <p class="text-xs text-slate-400 italic">Belum ada foto galeri tambahan diunggah.</p>
@@ -433,6 +433,13 @@
     let windowArticlesData = {};
     let currentSpotGalleryUrls = [];
 
+    function normalizeDbId(rawId) {
+      if (rawId === null || rawId === undefined) return rawId;
+      const str = String(rawId).trim();
+      if (/^\d+$/.test(str)) return Number(str);
+      return str;
+    }
+
     function slugifyText(str = '') {
       return String(str || '')
         .toLowerCase()
@@ -457,7 +464,7 @@
 
     // --- HELPER: AUTO COMPRESS IMAGE (Max width 1200px, 80% quality JPEG) ---
     async function compressImageFile(file, maxWidth = 1200, quality = 0.8) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = (event) => {
@@ -479,13 +486,19 @@
             ctx.drawImage(img, 0, 0, width, height);
 
             canvas.toBlob((blob) => {
+              if (!blob) {
+                reject(new Error("Image compression failed"));
+                return;
+              }
               resolve(new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
                 type: 'image/jpeg',
                 lastModified: Date.now()
               }));
             }, 'image/jpeg', quality);
           };
+          img.onerror = () => reject(new Error("Invalid image file"));
         };
+        reader.onerror = () => reject(new Error("Failed reading file"));
       });
     }
 
@@ -501,18 +514,21 @@
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        
-        const compressedFile = await compressImageFile(file);
-        const fileName = `gallery_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
-        
-        const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
-        if (uploadError) {
-          alert(`Gagal mengunggah ${file.name}: ${uploadError.message}`);
-          continue;
-        }
+        try {
+          const compressedFile = await compressImageFile(file);
+          const fileName = `gallery_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+          
+          const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
+          if (uploadError) {
+            alert(`Gagal mengunggah ${file.name}: ${uploadError.message}`);
+            continue;
+          }
 
-        const { data: pubData } = clientSupabase.storage.from('spot-images').getPublicUrl(fileName);
-        currentSpotGalleryUrls.push(pubData.publicUrl);
+          const { data: pubData } = clientSupabase.storage.from('spot-images').getPublicUrl(fileName);
+          currentSpotGalleryUrls.push(pubData.publicUrl);
+        } catch (err) {
+          alert(`Gagal memproses ${file.name}: ${err.message || err}`);
+        }
       }
 
       updateGalleryPreviewUI();
@@ -562,40 +578,42 @@
         }
 
         windowSpotsData = {};
-        data.forEach(s => { windowSpotsData[s.id] = s; });
+        data.forEach(s => { windowSpotsData[String(s.id)] = s; });
 
         container.innerHTML = data.map(spot => {
           const spotSlug = slugifyText(spot.slug || spot.name);
+          const hasDesc = Boolean(spot.description && String(spot.description).trim().length > 0);
+          const safeId = escapeHtml(String(spot.id));
           return `
           <div class="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition gap-4">
             <div class="flex items-center gap-3 min-w-0">
-              <img src="${spot.image_url || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=150&q=80'}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-slate-200" />
+              <img src="${escapeHtml(spot.image_url || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=150&q=80')}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-slate-200" />
               <div class="min-w-0">
                 <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(spot.name)}</h4>
-                <p class="text-[11px] text-slate-500 font-medium">📂 <strong>${escapeHtml(spot.category)}</strong> • 📍 ${escapeHtml(spot.area || spot.regency || 'Bali')}</p>
+                <p class="text-[11px] text-slate-500 font-medium">ID: <code class="text-slate-700">${safeId}</code> • 📂 <strong>${escapeHtml(spot.category)}</strong> • 📍 ${escapeHtml(spot.area || spot.regency || 'Bali')} • ${hasDesc ? '<span class="text-emerald-600 font-bold">Desc OK</span>' : '<span class="text-amber-600 font-bold">No Desc</span>'}</p>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               ${spotSlug ? `<a href="./spots/${encodeURIComponent(spotSlug)}.html" target="_blank" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-xl transition">View</a>` : ''}
-              <button onclick="editSpotById(${spot.id})" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Edit</button>
-              <button onclick="deleteSpot(${spot.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
+              <button onclick="editSpotById('${safeId}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Edit</button>
+              <button onclick="deleteSpot('${safeId}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
             </div>
           </div>
         `;
         }).join('');
       } catch (err) {
-        container.innerHTML = `<p class="text-rose-500 text-xs text-center py-6">Failed to load places.</p>`;
+        container.innerHTML = `<p class="text-rose-500 text-xs text-center py-6">Failed to load places: ${escapeHtml(err.message || String(err))}</p>`;
       }
     }
 
     function editSpotById(id) {
-      const spot = windowSpotsData[id];
+      const spot = windowSpotsData[String(id)];
       if (!spot) return;
-      document.getElementById('spotId').value = spot.id;
+      document.getElementById('spotId').value = String(spot.id);
       document.getElementById('spotName').value = spot.name || '';
       document.getElementById('spotCategory').value = spot.category || 'hotel';
       document.getElementById('spotArea').value = spot.area || spot.regency || '';
-      document.getElementById('spotRating').value = spot.rating || 4.5;
+      document.getElementById('spotRating').value = spot.rating ?? 4.5;
       document.getElementById('spotPrice').value = spot.price_label || spot.price || '';
       document.getElementById('existingImageUrl').value = spot.image_url || '';
       document.getElementById('spotAmenity').value = spot.amenity || '';
@@ -613,11 +631,11 @@
 
     async function handleSaveSpot(event) {
       event.preventDefault();
-      const rawId = document.getElementById('spotId').value;
+      const rawId = document.getElementById('spotId').value.trim();
       const fileInput = document.getElementById('spotImageFile');
       const saveBtn = document.getElementById('saveSpotBtn');
       let imageUrl = document.getElementById('existingImageUrl').value;
-      let rawMapUrl = document.getElementById('spotMapUrl').value.trim();
+      const rawMapUrl = document.getElementById('spotMapUrl').value.trim();
 
       saveBtn.disabled = true;
       const originalBtnText = saveBtn.innerText;
@@ -641,13 +659,13 @@
         saveBtn.innerText = "⏳ Saving...";
 
         const payload = {
-          name: document.getElementById('spotName').value,
+          name: document.getElementById('spotName').value.trim(),
           category: document.getElementById('spotCategory').value,
-          area: document.getElementById('spotArea').value,
-          rating: document.getElementById('spotRating').value,
-          price_label: document.getElementById('spotPrice').value,
+          area: document.getElementById('spotArea').value.trim(),
+          rating: document.getElementById('spotRating').value.trim(),
+          price_label: document.getElementById('spotPrice').value.trim(),
           image_url: imageUrl,
-          amenity: document.getElementById('spotAmenity').value,
+          amenity: document.getElementById('spotAmenity').value.trim(),
           description: document.getElementById('spotDescription').value,
           map_url: rawMapUrl,
           affiliate_widget: document.getElementById('spotAffiliateWidget').value.trim(),
@@ -655,8 +673,16 @@
         };
 
         if (rawId) {
-          const { error } = await clientSupabase.from('places').update(payload).eq('id', Number(rawId));
+          const targetId = normalizeDbId(rawId);
+          const { data: updatedRows, error } = await clientSupabase
+            .from('places')
+            .update(payload)
+            .eq('id', targetId)
+            .select('id, description');
           if (error) throw error;
+          if (!updatedRows || updatedRows.length === 0) {
+            throw new Error("Tidak ada baris yang ter-update di database untuk ID: " + rawId);
+          }
           alert("Spot updated successfully!");
         } else {
           const { error } = await clientSupabase.from('places').insert([payload]);
@@ -665,7 +691,7 @@
         }
 
         resetSpotForm();
-        fetchAdminSpots();
+        await fetchAdminSpots();
       } catch (err) {
         alert("Failed to save spot: " + (err.message || err));
       } finally {
@@ -686,7 +712,8 @@
 
     async function deleteSpot(id) {
       if (!confirm("Delete this spot?")) return;
-      const { error } = await clientSupabase.from('places').delete().eq('id', id);
+      const targetId = normalizeDbId(id);
+      const { error } = await clientSupabase.from('places').delete().eq('id', targetId);
       if (error) {
         alert("Failed to delete spot: " + error.message);
         return;
@@ -715,29 +742,32 @@
         }
 
         windowWidgetsData = {};
-        data.forEach(w => { windowWidgetsData[w.id] = w; });
+        data.forEach(w => { windowWidgetsData[String(w.id)] = w; });
 
-        container.innerHTML = data.map(item => `
+        container.innerHTML = data.map(item => {
+          const safeId = escapeHtml(String(item.id));
+          return `
           <div class="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition gap-4">
             <div class="min-w-0">
               <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(item.title)}</h4>
               <p class="text-[11px] text-slate-500 font-medium">📂 Category: <strong class="text-emerald-700">${escapeHtml(item.category)}</strong> • 📍 Area: ${escapeHtml(item.area || 'Bali')} • Status: <span class="${item.is_active ? 'text-emerald-600 font-bold' : 'text-slate-400'}">${item.is_active ? 'Active' : 'Hidden'}</span></p>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
-              <button onclick="editWidgetById(${item.id})" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Edit</button>
-              <button onclick="deleteWidget(${item.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
+              <button onclick="editWidgetById('${safeId}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Edit</button>
+              <button onclick="deleteWidget('${safeId}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       } catch (err) {
         container.innerHTML = `<p class="text-rose-500 text-xs text-center py-6">Failed to load widgets.</p>`;
       }
     }
 
     function editWidgetById(id) {
-      const item = windowWidgetsData[id];
+      const item = windowWidgetsData[String(id)];
       if (!item) return;
-      document.getElementById('widgetId').value = item.id;
+      document.getElementById('widgetId').value = String(item.id);
       document.getElementById('widgetTitle').value = item.title || '';
       document.getElementById('widgetCategory').value = item.category || 'outdoor';
       document.getElementById('widgetArea').value = item.area || '';
@@ -750,7 +780,7 @@
 
     async function handleSaveWidget(event) {
       event.preventDefault();
-      const rawId = document.getElementById('widgetId').value;
+      const rawId = document.getElementById('widgetId').value.trim();
       const saveBtn = document.getElementById('saveWidgetBtn');
 
       const payload = {
@@ -766,7 +796,8 @@
 
       try {
         if (rawId) {
-          const { error } = await clientSupabase.from('activities_widgets').update(payload).eq('id', Number(rawId));
+          const targetId = normalizeDbId(rawId);
+          const { error } = await clientSupabase.from('activities_widgets').update(payload).eq('id', targetId);
           if (error) throw error;
           alert("Widget updated successfully!");
         } else {
@@ -793,7 +824,8 @@
 
     async function deleteWidget(id) {
       if (!confirm("Delete this widget?")) return;
-      const { error } = await clientSupabase.from('activities_widgets').delete().eq('id', id);
+      const targetId = normalizeDbId(id);
+      const { error } = await clientSupabase.from('activities_widgets').delete().eq('id', targetId);
       if (error) {
         alert("Failed to delete widget: " + error.message);
         return;
@@ -820,7 +852,7 @@
         }
 
         windowArticlesData = {};
-        data.forEach(a => { windowArticlesData[a.id] = a; });
+        data.forEach(a => { windowArticlesData[String(a.id)] = a; });
 
         container.innerHTML = data.map(item => `
           <div class="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition gap-4">
@@ -830,8 +862,8 @@
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               <a href="./articles/${encodeURIComponent(item.slug || '')}.html" target="_blank" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-xl transition">View</a>
-              <button onclick="editArticleById('${item.id}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Edit</button>
-              <button onclick="deleteArticle('${item.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
+              <button onclick="editArticleById('${escapeHtml(String(item.id))}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Edit</button>
+              <button onclick="deleteArticle('${escapeHtml(String(item.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
             </div>
           </div>
         `).join('');
@@ -851,42 +883,45 @@
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        
-        const compressedFile = await compressImageFile(file);
-        const fileName = `article_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
-        
-        const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
-        if (uploadError) {
-          alert(`Gagal mengunggah ${file.name}: ${uploadError.message}`);
-          continue;
+        try {
+          const compressedFile = await compressImageFile(file);
+          const fileName = `article_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+          
+          const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
+          if (uploadError) {
+            alert(`Gagal mengunggah ${file.name}: ${uploadError.message}`);
+            continue;
+          }
+
+          const { data: pubData } = clientSupabase.storage.from('spot-images').getPublicUrl(fileName);
+          const publicUrl = pubData.publicUrl;
+          const htmlTag = `<img src="${publicUrl}" alt="Article Illustration" style="width:100%; height:auto; border-radius:16px; margin:20px 0;" />`;
+
+          const card = document.createElement('div');
+          card.className = "flex items-center gap-3 bg-white p-3 rounded-2xl border border-indigo-100 shadow-sm";
+          
+          const leftBox = document.createElement('div');
+          leftBox.className = "flex items-center gap-3 min-w-0 flex-grow";
+          const uniqueBtnId = `copyBtn_${Date.now()}_${i}`;
+          leftBox.innerHTML = `
+            <img src="${publicUrl}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200" />
+            <div class="min-w-0 flex-grow">
+              <p class="text-[11px] font-bold text-slate-800 truncate mb-1">${escapeHtml(file.name)}</p>
+              <button type="button" id="${uniqueBtnId}" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] rounded-lg transition cursor-pointer">
+                📋 Salin Tag HTML
+              </button>
+            </div>
+          `;
+          card.appendChild(leftBox);
+          gallery.appendChild(card);
+
+          document.getElementById(uniqueBtnId).onclick = function() {
+            navigator.clipboard.writeText(htmlTag);
+            alert('Tag HTML berhasil disalin!');
+          };
+        } catch (err) {
+          alert(`Gagal memproses ${file.name}: ${err.message || err}`);
         }
-
-        const { data: pubData } = clientSupabase.storage.from('spot-images').getPublicUrl(fileName);
-        const publicUrl = pubData.publicUrl;
-        const htmlTag = `<img src="${publicUrl}" alt="Article Illustration" style="width:100%; height:auto; border-radius:16px; margin:20px 0;" />`;
-
-        const card = document.createElement('div');
-        card.className = "flex items-center gap-3 bg-white p-3 rounded-2xl border border-indigo-100 shadow-sm";
-        
-        const leftBox = document.createElement('div');
-        leftBox.className = "flex items-center gap-3 min-w-0 flex-grow";
-        const uniqueBtnId = `copyBtn_${Date.now()}_${i}`;
-        leftBox.innerHTML = `
-          <img src="${publicUrl}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200" />
-          <div class="min-w-0 flex-grow">
-            <p class="text-[11px] font-bold text-slate-800 truncate mb-1">${escapeHtml(file.name)}</p>
-            <button type="button" id="${uniqueBtnId}" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] rounded-lg transition cursor-pointer">
-              📋 Salin Tag HTML
-            </button>
-          </div>
-        `;
-        card.appendChild(leftBox);
-        gallery.appendChild(card);
-
-        document.getElementById(uniqueBtnId).onclick = function() {
-          navigator.clipboard.writeText(htmlTag);
-          alert('Tag HTML berhasil disalin!');
-        };
       }
       event.target.value = ''; 
     }
@@ -900,9 +935,9 @@
     }
 
     function editArticleById(id) {
-      const item = windowArticlesData[id];
+      const item = windowArticlesData[String(id)];
       if (!item) return;
-      document.getElementById('articleId').value = item.id;
+      document.getElementById('articleId').value = String(item.id);
       document.getElementById('articleTitle').value = item.title || '';
       document.getElementById('articleSlug').value = item.slug || '';
       document.getElementById('articleDescription').value = item.description || '';
@@ -914,7 +949,7 @@
 
     async function handleSaveArticle(event) {
       event.preventDefault();
-      const rawId = document.getElementById('articleId').value;
+      const rawId = document.getElementById('articleId').value.trim();
       const saveBtn = document.getElementById('saveArticleBtn');
 
       const payload = {
@@ -929,7 +964,8 @@
 
       try {
         if (rawId) {
-          const { error } = await clientSupabase.from('articles').update(payload).eq('id', rawId);
+          const targetId = normalizeDbId(rawId);
+          const { error } = await clientSupabase.from('articles').update(payload).eq('id', targetId);
           if (error) throw error;
           alert("Article updated successfully!");
         } else {
@@ -957,7 +993,8 @@
 
     async function deleteArticle(id) {
       if (!confirm("Delete this article?")) return;
-      const { error } = await clientSupabase.from('articles').delete().eq('id', id);
+      const targetId = normalizeDbId(id);
+      const { error } = await clientSupabase.from('articles').delete().eq('id', targetId);
       if (error) {
         alert("Failed to delete article: " + error.message);
         return;
