@@ -629,16 +629,49 @@
         .replace(/^-+|-+$/g, '');
     }
 
-    function getSpotImage(spot) {
-      return spot.image_url || spot.image || spot.cover_url || spot.photo_url || '';
+    function extractAllSpotImages(spot) {
+      if (!spot) return [];
+      const found = [];
+
+      const singleFields = [
+        spot.image_url,
+        spot.image,
+        spot.cover_url,
+        spot.photo_url,
+        spot.thumbnail_url,
+        spot.banner_url
+      ];
+      singleFields.forEach(val => {
+        if (typeof val === 'string' && val.trim()) found.push(val.trim());
+      });
+
+      const arrayFields = [spot.images, spot.gallery, spot.photos];
+      arrayFields.forEach(arr => {
+        if (Array.isArray(arr)) {
+          arr.forEach(item => {
+            if (typeof item === 'string' && item.trim()) {
+              found.push(item.trim());
+            } else if (item && typeof item.url === 'string' && item.url.trim()) {
+              found.push(item.url.trim());
+            }
+          });
+        }
+      });
+
+      return found;
     }
 
-    function initCoverSlideshow(imgAId, imgBId, images, intervalMs = 3600) {
+    function getSpotImage(spot) {
+      const imgs = extractAllSpotImages(spot);
+      return imgs[0] || '';
+    }
+
+    function initCoverSlideshow(imgAId, imgBId, images, intervalMs = 2500) {
       const elA = document.getElementById(imgAId);
       const elB = document.getElementById(imgBId);
       if (!elA || !elB) return;
 
-      const cleanList = Array.from(new Set((images || []).filter(Boolean))).slice(0, 10);
+      const cleanList = Array.from(new Set((images || []).filter(Boolean)));
       if (cleanList.length === 0) return;
 
       if (cleanList.length === 1) {
@@ -698,22 +731,20 @@
 
       const villaPhotos = (places || [])
         .filter(p => {
-          const cat = String(p.category || p.type || '').toLowerCase();
-          return cat.includes('villa') || cat.includes('house');
+          const text = `${p.category || ''} ${p.type || ''} ${p.name || ''}`.toLowerCase();
+          return text.includes('villa') || text.includes('house');
         })
-        .map(getSpotImage)
-        .filter(Boolean);
+        .flatMap(extractAllSpotImages);
 
       const hotelPhotos = (places || [])
         .filter(p => {
-          const cat = String(p.category || p.type || '').toLowerCase();
-          return cat.includes('hotel') || cat.includes('resort');
+          const text = `${p.category || ''} ${p.type || ''} ${p.name || ''}`.toLowerCase();
+          return text.includes('hotel') || text.includes('resort');
         })
-        .map(getSpotImage)
-        .filter(Boolean);
+        .flatMap(extractAllSpotImages);
 
-      initCoverSlideshow('villasImgA', 'villasImgB', villaPhotos.length ? villaPhotos : villaFallback, 3600);
-      initCoverSlideshow('hotelsImgA', 'hotelsImgB', hotelPhotos.length ? hotelPhotos : hotelFallback, 4200);
+      initCoverSlideshow('villasImgA', 'villasImgB', villaPhotos.length ? villaPhotos : villaFallback, 2500);
+      initCoverSlideshow('hotelsImgA', 'hotelsImgB', hotelPhotos.length ? hotelPhotos : hotelFallback, 2800);
     }
 
     async function loadAllMapMarkers() {
@@ -724,7 +755,8 @@
       try {
         const { data: places, error } = await clientSupabase
           .from('places')
-          .select('*');
+          .select('*')
+          .range(0, 9999);
 
         if (error) throw error;
 
