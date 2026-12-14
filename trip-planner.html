@@ -11,7 +11,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Bali Trip Planner — SpotTribe Bali</title>
-  <meta name="description" content="Build your multi-day Bali itinerary by area. Combines hotels & villas from SpotTribe Bali with Klook tour, spa, outdoor, water activity, and waterfall widgets.">
+  <meta name="description" content="Build your multi-day Bali itinerary by area. Combines hotels & villas with Bali tours, outdoor activities, spa, and water activities.">
   <link rel="icon" type="image/png" href="./favicon.png">
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -64,7 +64,7 @@
           <span>Trip Planner</span>
           <span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-lg font-bold">BALI</span>
         </div>
-        <p class="text-[10px] text-slate-400 truncate">Hotels &amp; Villas + Klook Tours, Spa, Outdoor &amp; Water</p>
+        <p class="text-[10px] text-slate-400 truncate">Hotels &amp; Villas · Tours, Outdoor, Spa &amp; Water Activities</p>
       </div>
     </a>
 
@@ -94,7 +94,7 @@
             Pick Your Destination Per Day
           </h1>
           <p class="text-xs text-slate-500">
-            Select an area per day (e.g., Day 1 Ubud, Day 2 Seminyak) to load <strong>Hotels &amp; Villas</strong> alongside <strong>Klook Tour, Spa, Outdoor Activity, Water Activity &amp; Waterfall</strong> widgets.
+            Destinations are sorted by activity count. Choose an area per day to browse <strong>Hotels &amp; Villas</strong>, <strong>Tours &amp; Outdoor</strong>, <strong>Spa</strong>, and <strong>Water Activities</strong>.
           </p>
         </div>
 
@@ -110,10 +110,30 @@
         </div>
       </section>
 
+      <!-- SELECTED ITINERARY SUMMARY -->
+      <section id="selectedSummarySection" class="hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-sm font-black tracking-tight text-white">Your Selected Trip Plan</h2>
+              <p id="selectedSummaryCount" class="text-[11px] text-slate-400">0 items selected</p>
+            </div>
+          </div>
+          <button type="button" onclick="clearAllSelections()" class="text-[11px] font-bold text-rose-300 hover:text-rose-200 px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20 cursor-pointer transition">
+            Clear Selected
+          </button>
+        </div>
+
+        <div id="selectedSummaryBody" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </section>
+
       <!-- DAYS CONTAINER -->
       <div id="daysContainer" class="space-y-6">
         <div class="bg-white border border-slate-200 rounded-3xl p-8 text-center text-xs text-slate-500 shadow-sm">
-          Loading stays and Klook widgets...
+          Loading stays and activities...
         </div>
       </div>
 
@@ -144,7 +164,7 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
-    const AREA_OPTIONS = [
+    const BASE_AREAS = [
       'Ubud',
       'Seminyak',
       'Canggu',
@@ -166,26 +186,10 @@
 
     const STAY_CATEGORIES = ['hotel', 'villas', 'villa'];
 
-    // Mencakup tour, spa, outdoor activity, water activity, serta waterfall
-    const ALLOWED_WIDGET_CATEGORIES = [
-      'tour',
-      'tours',
-      'tour-activities',
-      'spa',
-      'spa-massage',
-      'wellness',
-      'outdoor',
-      'outdoor-activity',
-      'outdoor-activities',
-      'water',
-      'water-activity',
-      'water-activities',
-      'waterfall',
-      'waterfalls'
-    ];
-
     let allStays = [];
-    let allTourWidgets = [];
+    let allActivityWidgets = [];
+    let sortedAreas = [...BASE_AREAS];
+
     let daysPlan = [
       { day: 1, area: 'Ubud', selectedStayId: null, selectedWidgetIds: [] },
       { day: 2, area: 'Seminyak', selectedStayId: null, selectedWidgetIds: [] }
@@ -216,16 +220,52 @@
       return STAY_CATEGORIES.includes(c) || c.includes('hotel') || c.includes('villa');
     }
 
-    function isTourOrWaterfallWidgetCategory(cat) {
+    function getActivityBucket(cat) {
       const c = String(cat || '').toLowerCase().trim();
-      return (
-        ALLOWED_WIDGET_CATEGORIES.includes(c) ||
+      if (c.includes('spa') || c.includes('massage') || c.includes('wellness')) {
+        return 'spa';
+      }
+      if (c.includes('water')) {
+        return 'water';
+      }
+      if (
         c.includes('tour') ||
-        c.includes('spa') ||
         c.includes('outdoor') ||
-        c.includes('water') ||
-        c.includes('waterfall')
-      );
+        c.includes('waterfall') ||
+        c.includes('adventure') ||
+        c.includes('activity') ||
+        c.includes('activities')
+      ) {
+        return 'tour_outdoor';
+      }
+      return null;
+    }
+
+    function countActivitiesForArea(areaName) {
+      const keyword = String(areaName || '').toLowerCase().trim();
+      if (!keyword) return 0;
+      return allActivityWidgets.filter(w => {
+        if (!getActivityBucket(w.category)) return false;
+        const wArea = String(w.area || '').toLowerCase();
+        return wArea.includes(keyword);
+      }).length;
+    }
+
+    function computeSortedAreas() {
+      const areaSet = new Set(BASE_AREAS);
+      allActivityWidgets.forEach(w => {
+        const rawArea = String(w.area || '').trim();
+        if (rawArea && rawArea.toLowerCase() !== 'bali' && rawArea.toLowerCase() !== 'all') {
+          const matched = Array.from(areaSet).find(a => a.toLowerCase() === rawArea.toLowerCase());
+          areaSet.add(matched || rawArea);
+        }
+      });
+
+      sortedAreas = Array.from(areaSet).sort((a, b) => {
+        const diff = countActivitiesForArea(b) - countActivitiesForArea(a);
+        if (diff !== 0) return diff;
+        return a.localeCompare(b);
+      });
     }
 
     function loadStateFromUrl() {
@@ -283,14 +323,15 @@
         if (widgetsRes.error) throw widgetsRes.error;
 
         allStays = (placesRes.data || []).filter(item => isStayCategory(item.category));
-        allTourWidgets = (widgetsRes.data || []).filter(item => isTourOrWaterfallWidgetCategory(item.category));
+        allActivityWidgets = (widgetsRes.data || []).filter(item => Boolean(getActivityBucket(item.category)));
 
+        computeSortedAreas();
         renderDays();
       } catch (err) {
         console.error('Error loading planner data:', err);
         document.getElementById('daysContainer').innerHTML = `
           <div class="bg-white border border-rose-200 rounded-3xl p-6 text-center text-xs text-rose-600">
-            Failed to load stays or Klook widgets from Supabase. Please refresh the page.
+            Failed to load stays or activities from Supabase. Please refresh the page.
           </div>
         `;
       }
@@ -304,17 +345,99 @@
       });
     }
 
-    function getTourWidgetsForArea(areaName) {
+    function getBucketWidgetsForArea(areaName, bucket) {
       const keyword = String(areaName || '').toLowerCase().trim();
-      const matchedArea = allTourWidgets.filter(item => {
+      const bucketItems = allActivityWidgets.filter(item => getActivityBucket(item.category) === bucket);
+
+      const matchedArea = bucketItems.filter(item => {
         const itemArea = String(item.area || '').toLowerCase();
         return keyword && itemArea.includes(keyword);
       });
+
       if (matchedArea.length > 0) return matchedArea;
-      return allTourWidgets.filter(item => {
+
+      return bucketItems.filter(item => {
         const itemArea = String(item.area || '').toLowerCase().trim();
         return !itemArea || itemArea === 'bali' || itemArea === 'all';
       });
+    }
+
+    function renderSelectedSummary() {
+      const sectionEl = document.getElementById('selectedSummarySection');
+      const bodyEl = document.getElementById('selectedSummaryBody');
+      const countEl = document.getElementById('selectedSummaryCount');
+      if (!sectionEl || !bodyEl || !countEl) return;
+
+      let totalCount = 0;
+      let cardsHtml = '';
+
+      daysPlan.forEach((plan, dayIdx) => {
+        const stayObj = plan.selectedStayId
+          ? allStays.find(s => Number(s.id) === Number(plan.selectedStayId))
+          : null;
+
+        const savedWidgets = (plan.selectedWidgetIds || [])
+          .map(wId => allActivityWidgets.find(w => Number(w.id) === Number(wId)))
+          .filter(Boolean);
+
+        if (!stayObj && savedWidgets.length === 0) return;
+
+        if (stayObj) totalCount += 1;
+        totalCount += savedWidgets.length;
+
+        const stayBadge = stayObj
+          ? `
+            <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2">
+              <div class="min-w-0">
+                <span class="text-[9px] font-mono uppercase text-emerald-400 font-bold block">Stay · ${escapeHtml(stayObj.category)}</span>
+                <a href="./spot-detail.html?slug=${createSlug(stayObj.name)}" class="text-xs font-bold text-white hover:text-emerald-300 truncate block">
+                  ${escapeHtml(stayObj.name)}
+                </a>
+              </div>
+              <button type="button" onclick="toggleStay(${dayIdx}, ${stayObj.id})" class="text-[10px] font-bold text-slate-400 hover:text-rose-300 shrink-0 cursor-pointer">
+                ✕
+              </button>
+            </div>
+          `
+          : '';
+
+        const widgetsBadges = savedWidgets.map(w => `
+          <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2">
+            <div class="min-w-0">
+              <span class="text-[9px] font-mono uppercase text-cyan-400 font-bold block">${escapeHtml(w.category)}</span>
+              <span class="text-xs font-bold text-white truncate block">${escapeHtml(w.title)}</span>
+            </div>
+            <button type="button" onclick="toggleWidget(${dayIdx}, ${w.id})" class="text-[10px] font-bold text-slate-400 hover:text-rose-300 shrink-0 cursor-pointer">
+              ✕
+            </button>
+          </div>
+        `).join('');
+
+        cardsHtml += `
+          <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-emerald-300">Day ${dayIdx + 1} · ${escapeHtml(plan.area)}</span>
+              <span class="text-[10px] text-slate-400 font-mono">
+                ${(stayObj ? 1 : 0) + savedWidgets.length} selected
+              </span>
+            </div>
+            <div class="space-y-2">
+              ${stayBadge}
+              ${widgetsBadges}
+            </div>
+          </div>
+        `;
+      });
+
+      if (totalCount === 0) {
+        sectionEl.classList.add('hidden');
+        bodyEl.innerHTML = '';
+        return;
+      }
+
+      sectionEl.classList.remove('hidden');
+      countEl.innerText = `${totalCount} item${totalCount > 1 ? 's' : ''} saved in your itinerary`;
+      bodyEl.innerHTML = cardsHtml;
     }
 
     function renderStayCard(spot, dayIndex, isSelected) {
@@ -354,7 +477,7 @@
                     ? 'bg-emerald-600 text-white'
                     : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
                 }">
-                ${isSelected ? 'Selected ✓' : 'Add'}
+                ${isSelected ? 'Selected ✓' : 'Select'}
               </button>
             </div>
           </div>
@@ -362,7 +485,7 @@
       `;
     }
 
-    function renderKlookWidgetCard(widgetItem, dayIndex, isSelected) {
+    function renderActivityWidgetCard(widgetItem, dayIndex, isSelected) {
       const cleanInsHtml = (widgetItem.widget_code || '')
         .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
         .trim();
@@ -373,12 +496,12 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200">
-                  ${escapeHtml(widgetItem.category || 'tour')}
+                  ${escapeHtml(widgetItem.category || 'activity')}
                 </span>
                 ${widgetItem.area ? `<span class="text-[10px] text-slate-500 font-medium truncate">📍 ${escapeHtml(widgetItem.area)}</span>` : ''}
               </div>
               <h4 class="text-xs font-extrabold text-slate-900 mt-1 line-clamp-1">
-                ${escapeHtml(widgetItem.title || 'Bali Activity Widget')}
+                ${escapeHtml(widgetItem.title || 'Bali Activity')}
               </h4>
             </div>
 
@@ -400,6 +523,29 @@
       `;
     }
 
+    function renderActivitySubSection(title, iconName, iconColorClass, items, dayIndex, selectedIds, emptyMessage) {
+      const listHtml = items.length > 0
+        ? items.map(item => renderActivityWidgetCard(item, dayIndex, selectedIds.includes(Number(item.id)))).join('')
+        : `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-3.5 text-center text-xs text-slate-400">${escapeHtml(emptyMessage)}</div>`;
+
+      return `
+        <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-[11px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="${iconName}" class="w-3.5 h-3.5 ${iconColorClass}"></i>
+              <span>${escapeHtml(title)}</span>
+            </h4>
+            <span class="text-[10px] font-mono font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+              ${items.length}
+            </span>
+          </div>
+          <div class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+    }
+
     function initKlookScript() {
       const existing = document.getElementById('klook-aff-script');
       if (existing) existing.remove();
@@ -416,25 +562,28 @@
       if (!container) return;
 
       syncUrlState();
+      renderSelectedSummary();
 
       let html = '';
       daysPlan.forEach((plan, idx) => {
         const dayNum = idx + 1;
         const stays = getStaysForArea(plan.area);
-        const widgets = getTourWidgetsForArea(plan.area);
 
-        const areaSelectOptions = AREA_OPTIONS.map(areaOpt => {
+        const tourOutdoorItems = getBucketWidgetsForArea(plan.area, 'tour_outdoor');
+        const spaItems = getBucketWidgetsForArea(plan.area, 'spa');
+        const waterItems = getBucketWidgetsForArea(plan.area, 'water');
+
+        const selectedNumericIds = (plan.selectedWidgetIds || []).map(Number);
+
+        const areaSelectOptions = sortedAreas.map(areaOpt => {
+          const count = countActivitiesForArea(areaOpt);
           const selected = areaOpt.toLowerCase() === String(plan.area).toLowerCase() ? 'selected' : '';
-          return `<option value="${escapeHtml(areaOpt)}" ${selected}>${escapeHtml(areaOpt)}</option>`;
+          return `<option value="${escapeHtml(areaOpt)}" ${selected}>${escapeHtml(areaOpt)} (${count})</option>`;
         }).join('');
 
         const staysHtml = stays.length > 0
-          ? stays.map(s => renderStayCard(s, idx, plan.selectedStayId === s.id)).join('')
+          ? stays.map(s => renderStayCard(s, idx, Number(plan.selectedStayId) === Number(s.id))).join('')
           : `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-400">No hotel or villa found for ${escapeHtml(plan.area)}.</div>`;
-
-        const widgetsHtml = widgets.length > 0
-          ? widgets.map(w => renderKlookWidgetCard(w, idx, plan.selectedWidgetIds.includes(w.id))).join('')
-          : `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-400">No Klook tour, spa, outdoor, water, or waterfall widget found for ${escapeHtml(plan.area)}.</div>`;
 
         html += `
           <section class="bg-white/95 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
@@ -462,7 +611,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <!-- HOTELS & VILLAS -->
               <div class="space-y-3">
                 <div class="flex items-center justify-between">
@@ -471,22 +620,47 @@
                     Hotels &amp; Villas (${stays.length})
                   </h3>
                 </div>
-                <div class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+                <div class="space-y-2.5 max-h-[640px] overflow-y-auto pr-1">
                   ${staysHtml}
                 </div>
               </div>
 
-              <!-- KLOOK TOUR, SPA, OUTDOOR, WATER & WATERFALL WIDGETS -->
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <i data-lucide="compass" class="w-4 h-4 text-teal-600"></i>
-                    Tours, Spa, Outdoor &amp; Water · Klook (${widgets.length})
-                  </h3>
-                </div>
-                <div class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
-                  ${widgetsHtml}
-                </div>
+              <!-- TERPISAH PER BAGIAN: TOURS & OUTDOOR, SPA, WATER ACTIVITIES -->
+              <div class="space-y-4">
+                <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <i data-lucide="compass" class="w-4 h-4 text-teal-600"></i>
+                  Activities &amp; Experiences
+                </h3>
+
+                ${renderActivitySubSection(
+                  'Tours & Outdoor Activities',
+                  'mountain',
+                  'text-emerald-600',
+                  tourOutdoorItems,
+                  idx,
+                  selectedNumericIds,
+                  `No tour or outdoor activity in ${plan.area}.`
+                )}
+
+                ${renderActivitySubSection(
+                  'Spa & Wellness',
+                  'sparkles',
+                  'text-amber-600',
+                  spaItems,
+                  idx,
+                  selectedNumericIds,
+                  `No spa activity in ${plan.area}.`
+                )}
+
+                ${renderActivitySubSection(
+                  'Water Activities',
+                  'waves',
+                  'text-cyan-600',
+                  waterItems,
+                  idx,
+                  selectedNumericIds,
+                  `No water activity in ${plan.area}.`
+                )}
               </div>
             </div>
           </section>
@@ -507,22 +681,32 @@
 
     function toggleStay(dayIndex, spotId) {
       const plan = daysPlan[dayIndex];
-      plan.selectedStayId = plan.selectedStayId === spotId ? null : spotId;
+      plan.selectedStayId = Number(plan.selectedStayId) === Number(spotId) ? null : Number(spotId);
       renderDays();
     }
 
     function toggleWidget(dayIndex, widgetId) {
       const plan = daysPlan[dayIndex];
-      const exists = plan.selectedWidgetIds.includes(widgetId);
+      const numericId = Number(widgetId);
+      const exists = plan.selectedWidgetIds.map(Number).includes(numericId);
       plan.selectedWidgetIds = exists
-        ? plan.selectedWidgetIds.filter(id => id !== widgetId)
-        : [...plan.selectedWidgetIds, widgetId];
+        ? plan.selectedWidgetIds.filter(id => Number(id) !== numericId)
+        : [...plan.selectedWidgetIds, numericId];
+      renderDays();
+    }
+
+    function clearAllSelections() {
+      daysPlan = daysPlan.map(d => ({
+        ...d,
+        selectedStayId: null,
+        selectedWidgetIds: []
+      }));
       renderDays();
     }
 
     function addDay() {
       const nextNum = daysPlan.length + 1;
-      const defaultArea = AREA_OPTIONS[(nextNum - 1) % AREA_OPTIONS.length];
+      const defaultArea = sortedAreas[(nextNum - 1) % sortedAreas.length] || 'Ubud';
       daysPlan.push({
         day: nextNum,
         area: defaultArea,
@@ -539,9 +723,11 @@
     }
 
     function resetDays() {
+      const firstArea = sortedAreas[0] || 'Ubud';
+      const secondArea = sortedAreas[1] || 'Seminyak';
       daysPlan = [
-        { day: 1, area: 'Ubud', selectedStayId: null, selectedWidgetIds: [] },
-        { day: 2, area: 'Seminyak', selectedStayId: null, selectedWidgetIds: [] }
+        { day: 1, area: firstArea, selectedStayId: null, selectedWidgetIds: [] },
+        { day: 2, area: secondArea, selectedStayId: null, selectedWidgetIds: [] }
       ];
       renderDays();
     }
