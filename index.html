@@ -139,13 +139,14 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: opacity 900ms ease-in-out, transform 4500ms ease-out;
-      will-change: opacity, transform;
+      transition: opacity 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     @media (prefers-reduced-motion: reduce) {
       .cover-slide-img {
         transition: none !important;
-        transform: none !important;
       }
     }
   </style>
@@ -247,8 +248,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- VILLAS & HOUSES BUTTON -->
           <a href="./category.html?type=villas" id="villasCoverBtn" class="relative overflow-hidden flex items-end aspect-[16/10] sm:aspect-[16/9] min-h-[132px] p-5 bg-slate-900 text-white rounded-3xl shadow-xl shadow-slate-900/20 text-left group hover:scale-[1.015] transition-all duration-300 border border-slate-700/70">
-            <img id="villasImgA" src="https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=900&q=80" alt="Bali Villas & Houses" class="cover-slide-img opacity-100 group-hover:scale-105">
-            <img id="villasImgB" src="https://images.unsplash.com/photo-1540541338287-1917e4d06ab6?auto=format&fit=crop&w=900&q=80" alt="" aria-hidden="true" class="cover-slide-img opacity-0 group-hover:scale-105">
+            <img id="villasImgA" src="https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=900&q=80" alt="Bali Villas & Houses" class="cover-slide-img opacity-100">
+            <img id="villasImgB" src="https://images.unsplash.com/photo-1540541338287-1917e4d06ab6?auto=format&fit=crop&w=900&q=80" alt="" aria-hidden="true" class="cover-slide-img opacity-0">
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-slate-950/15 z-[1]"></div>
 
             <div class="relative z-10 flex items-center gap-3.5 w-full">
@@ -267,8 +268,8 @@
 
           <!-- HOTELS & RESORTS BUTTON -->
           <a href="./category.html?type=Hotel" id="hotelsCoverBtn" class="relative overflow-hidden flex items-end aspect-[16/10] sm:aspect-[16/9] min-h-[132px] p-5 bg-slate-900 text-white rounded-3xl shadow-xl shadow-slate-900/20 text-left group hover:scale-[1.015] transition-all duration-300 border border-slate-700/70">
-            <img id="hotelsImgA" src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80" alt="Bali Hotels & Resorts" class="cover-slide-img opacity-100 group-hover:scale-105">
-            <img id="hotelsImgB" src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=80" alt="" aria-hidden="true" class="cover-slide-img opacity-0 group-hover:scale-105">
+            <img id="hotelsImgA" src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80" alt="Bali Hotels & Resorts" class="cover-slide-img opacity-100">
+            <img id="hotelsImgB" src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=80" alt="" aria-hidden="true" class="cover-slide-img opacity-0">
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-slate-950/15 z-[1]"></div>
 
             <div class="relative z-10 flex items-center gap-3.5 w-full">
@@ -666,7 +667,43 @@
       return imgs[0] || '';
     }
 
-    function initCoverSlideshow(imgAId, imgBId, images, intervalMs = 2500) {
+    function waitImageReady(imgEl, url) {
+      return new Promise(resolve => {
+        if (!imgEl || !url) return resolve();
+
+        const finish = () => {
+          if (typeof imgEl.decode === 'function') {
+            imgEl.decode().then(resolve).catch(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        if (imgEl.getAttribute('src') === url && imgEl.complete) {
+          finish();
+          return;
+        }
+
+        const onLoad = () => {
+          cleanup();
+          finish();
+        };
+        const onError = () => {
+          cleanup();
+          resolve();
+        };
+        const cleanup = () => {
+          imgEl.removeEventListener('load', onLoad);
+          imgEl.removeEventListener('error', onError);
+        };
+
+        imgEl.addEventListener('load', onLoad, { once: true });
+        imgEl.addEventListener('error', onError, { once: true });
+        imgEl.src = url;
+      });
+    }
+
+    function initCoverSlideshow(imgAId, imgBId, images, intervalMs = 3000) {
       const elA = document.getElementById(imgAId);
       const elB = document.getElementById(imgBId);
       if (!elA || !elB) return;
@@ -674,46 +711,40 @@
       const cleanList = Array.from(new Set((images || []).filter(Boolean)));
       if (cleanList.length === 0) return;
 
-      if (cleanList.length === 1) {
-        elA.src = cleanList[0];
-        elA.classList.remove('opacity-0');
-        elA.classList.add('opacity-100');
-        elB.classList.remove('opacity-100');
-        elB.classList.add('opacity-0');
-        return;
-      }
+      elA.style.opacity = '1';
+      elB.style.opacity = '0';
+      waitImageReady(elA, cleanList[0]);
+
+      if (cleanList.length === 1) return;
 
       const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let idx = 0;
       let showingA = true;
-
-      elA.src = cleanList[0];
-      elB.src = cleanList[1 % cleanList.length];
-      elA.classList.remove('opacity-0');
-      elA.classList.add('opacity-100');
-      elB.classList.remove('opacity-100');
-      elB.classList.add('opacity-0');
+      let isTransitioning = false;
 
       if (prefersReducedMotion) return;
 
-      setInterval(() => {
-        idx = (idx + 1) % cleanList.length;
-        const nextUrl = cleanList[idx];
+      setInterval(async () => {
+        if (isTransitioning) return;
+        isTransitioning = true;
 
-        if (showingA) {
-          elB.src = nextUrl;
-          elB.classList.remove('opacity-0');
-          elB.classList.add('opacity-100');
-          elA.classList.remove('opacity-100');
-          elA.classList.add('opacity-0');
-        } else {
-          elA.src = nextUrl;
-          elA.classList.remove('opacity-0');
-          elA.classList.add('opacity-100');
-          elB.classList.remove('opacity-100');
-          elB.classList.add('opacity-0');
-        }
-        showingA = !showingA;
+        const nextIdx = (idx + 1) % cleanList.length;
+        const nextUrl = cleanList[nextIdx];
+        const incomingEl = showingA ? elB : elA;
+        const outgoingEl = showingA ? elA : elB;
+
+        await waitImageReady(incomingEl, nextUrl);
+
+        requestAnimationFrame(() => {
+          incomingEl.style.opacity = '1';
+          outgoingEl.style.opacity = '0';
+        });
+
+        setTimeout(() => {
+          idx = nextIdx;
+          showingA = !showingA;
+          isTransitioning = false;
+        }, 1020);
       }, intervalMs);
     }
 
@@ -743,8 +774,8 @@
         })
         .flatMap(extractAllSpotImages);
 
-      initCoverSlideshow('villasImgA', 'villasImgB', villaPhotos.length ? villaPhotos : villaFallback, 2500);
-      initCoverSlideshow('hotelsImgA', 'hotelsImgB', hotelPhotos.length ? hotelPhotos : hotelFallback, 2800);
+      initCoverSlideshow('villasImgA', 'villasImgB', villaPhotos.length ? villaPhotos : villaFallback, 3000);
+      initCoverSlideshow('hotelsImgA', 'hotelsImgB', hotelPhotos.length ? hotelPhotos : hotelFallback, 3300);
     }
 
     async function loadAllMapMarkers() {
