@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TVLDW7GT"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bali Trip Planner — SpotTribe Bali</title>
+  <meta name="description" content="Build your multi-day Bali itinerary by area. Pulls hotels, villas, tours, and waterfalls directly from SpotTribe Bali database.">
+  <link rel="icon" type="image/png" href="./favicon.png">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding-bottom: 80px;
+    }
+    .glass-nav-dark {
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .glass-nav-light {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .ambient-bg {
+      background: linear-gradient(to bottom, #f1f5f9, #f8fafc);
+    }
+  </style>
+</head>
+<body class="flex flex-col text-slate-800 ambient-bg min-h-screen">
+
+  <!-- HEADER -->
+  <header class="glass-nav-dark border-b border-slate-800 px-4 sm:px-6 h-[72px] flex items-center justify-between sticky top-0 z-50 shadow-lg">
+    <a href="./index.html" class="flex items-center gap-3 min-w-0">
+      <div class="w-10 h-10 rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
+        <img src="./favicon.png" alt="SpotTribe Bali Logo" class="w-full h-full object-cover">
+      </div>
+      <div class="min-w-0">
+        <div class="font-extrabold text-xs sm:text-sm tracking-tight text-white flex items-center gap-1.5">
+          <span>Trip Planner</span>
+          <span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-lg font-bold">BALI</span>
+        </div>
+        <p class="text-[10px] text-slate-400 truncate">Hotels, Villas, Tours &amp; Waterfalls by Day</p>
+      </div>
+    </a>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="./index.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+        <i data-lucide="map" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span>Explore</span>
+      </a>
+      <button type="button" onclick="addDay()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 transition cursor-pointer">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Add Day</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="px-4 sm:px-6 pt-6 pb-16 flex-1">
+    <div class="max-w-5xl mx-auto space-y-6">
+
+      <!-- TOP INTRO & CONTROLS -->
+      <section class="bg-white/95 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1">
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+            <i data-lucide="calendar-days" class="w-3 h-3"></i> Multi-Day Itinerary Builder
+          </span>
+          <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+            Pick Your Destination Per Day
+          </h1>
+          <p class="text-xs text-slate-500">
+            Select an area for each day (e.g., Day 1 Ubud, Day 2 Seminyak) to load matching <strong>Hotels &amp; Villas</strong> plus <strong>Tours &amp; Waterfalls</strong>.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="copyPlanLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition cursor-pointer">
+            <i data-lucide="share-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span id="shareBtnText">Copy Link</span>
+          </button>
+          <button type="button" onclick="resetDays()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- DAYS CONTAINER -->
+      <div id="daysContainer" class="space-y-6">
+        <div class="bg-white border border-slate-200 rounded-3xl p-8 text-center text-xs text-slate-500 shadow-sm">
+          Loading spots from Supabase...
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="glass-nav-light border-t border-slate-200 h-16 flex items-center justify-around px-6 fixed bottom-0 left-0 right-0 z-50 shadow-lg">
+    <a href="./index.html" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 transition-colors">
+      <i data-lucide="map" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Explore</span>
+    </a>
+    <a href="./trip-planner.html" class="flex flex-col items-center gap-1 text-emerald-600 transition-colors">
+      <i data-lucide="calendar-days" class="w-5 h-5"></i>
+      <span class="text-[10px] font-extrabold">Trip Plan</span>
+    </a>
+    <a href="./profile.html" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 transition-colors">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Profile</span>
+    </a>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
+
+    const clientSupabase = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // Area utama yang mudah dipilih pengguna (akan dicocokkan dengan ILIKE di kolom area)
+    const AREA_OPTIONS = [
+      'Ubud',
+      'Seminyak',
+      'Canggu',
+      'Uluwatu',
+      'Sanur',
+      'Nusa Dua',
+      'Jimbaran',
+      'Kuta',
+      'Nusa Penida',
+      'Gianyar',
+      'Tabanan',
+      'Kintamani',
+      'Bangli',
+      'Karangasem',
+      'Amed',
+      'Munduk',
+      'Bedugul'
+    ];
+
+    // Kategori khusus: hanya Hotel, Villa, Bali Tours, dan Waterfall
+    const STAY_CATEGORIES = ['hotel', 'villas', 'villa'];
+    const TOUR_WATERFALL_CATEGORIES = [
+      'waterfall',
+      'tour',
+      'tours',
+      'outdoor',
+      'water',
+      'volcano',
+      'wildlife',
+      'temple',
+      'beach'
+    ];
+
+    let allFilteredPlaces = [];
+    let daysPlan = [
+      { day: 1, area: 'Ubud', selectedStayId: null, selectedTourIds: [] },
+      { day: 2, area: 'Seminyak', selectedStayId: null, selectedTourIds: [] }
+    ];
+
+    function createSlug(text) {
+      return String(text || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function escapeHtml(text) {
+      const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      };
+      return String(text || '').replace(/[&<>"']/g, m => map[m]);
+    }
+
+    function isStayCategory(cat) {
+      const c = String(cat || '').toLowerCase().trim();
+      return STAY_CATEGORIES.includes(c) || c.includes('hotel') || c.includes('villa');
+    }
+
+    function isTourOrWaterfallCategory(cat) {
+      const c = String(cat || '').toLowerCase().trim();
+      if (isStayCategory(c)) return false;
+      return (
+        TOUR_WATERFALL_CATEGORIES.includes(c) ||
+        c.includes('waterfall') ||
+        c.includes('tour') ||
+        c.includes('outdoor') ||
+        c.includes('water')
+      );
+    }
+
+    function loadStateFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const loaded = [];
+      let idx = 1;
+      while (params.get(`d${idx}`)) {
+        const areaVal = params.get(`d${idx}`);
+        const stayVal = params.get(`s${idx}`);
+        const toursVal = params.get(`t${idx}`);
+        loaded.push({
+          day: idx,
+          area: areaVal,
+          selectedStayId: stayVal ? Number(stayVal) : null,
+          selectedTourIds: toursVal ? toursVal.split(',').map(Number).filter(Boolean) : []
+        });
+        idx++;
+      }
+      if (loaded.length > 0) {
+        daysPlan = loaded;
+      }
+    }
+
+    function syncUrlState() {
+      const params = new URLSearchParams();
+      daysPlan.forEach((d, i) => {
+        const n = i + 1;
+        params.set(`d${n}`, d.area);
+        if (d.selectedStayId) params.set(`s${n}`, String(d.selectedStayId));
+        if (d.selectedTourIds && d.selectedTourIds.length > 0) {
+          params.set(`t${n}`, d.selectedTourIds.join(','));
+        }
+      });
+      const newUrl = `${window.location.pathname}?${params.toString()}`;
+      window.history.replaceState({}, '', newUrl);
+    }
+
+    async function initPlanner() {
+      loadStateFromUrl();
+      if (!clientSupabase) return;
+
+      try {
+        const { data, error } = await clientSupabase
+          .from('places')
+          .select('id, name, area, category, rating, price, price_label, image_url, affiliate_url');
+
+        if (error) throw error;
+
+        allFilteredPlaces = (data || []).filter(item =>
+          isStayCategory(item.category) || isTourOrWaterfallCategory(item.category)
+        );
+
+        renderDays();
+      } catch (err) {
+        console.error('Error loading places:', err);
+        document.getElementById('daysContainer').innerHTML = `
+          <div class="bg-white border border-rose-200 rounded-3xl p-6 text-center text-xs text-rose-600">
+            Failed to load data from Supabase. Please refresh the page.
+          </div>
+        `;
+      }
+    }
+
+    function getPlacesForArea(areaName, type) {
+      const keyword = String(areaName || '').toLowerCase().trim();
+      return allFilteredPlaces.filter(item => {
+        const itemArea = String(item.area || '').toLowerCase();
+        const matchArea = !keyword || itemArea.includes(keyword);
+        if (!matchArea) return false;
+        if (type === 'stay') return isStayCategory(item.category);
+        if (type === 'activity') return isTourOrWaterfallCategory(item.category);
+        return false;
+      });
+    }
+
+    function renderSpotCard(spot, dayIndex, type, isSelected) {
+      const img = spot.image_url || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=400&q=80';
+      const detailUrl = `./spot-detail.html?slug=${createSlug(spot.name)}`;
+      const priceText = spot.price_label
+        ? escapeHtml(spot.price_label)
+        : (spot.price ? `$${escapeHtml(spot.price)}` : 'Check Rate');
+
+      return `
+        <div class="bg-white border ${isSelected ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-200'} rounded-2xl p-3 flex gap-3 items-center shadow-sm transition-all">
+          <a href="${detailUrl}" class="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 block">
+            <img src="${escapeHtml(img)}" alt="${escapeHtml(spot.name)}" class="w-full h-full object-cover">
+          </a>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                ${escapeHtml(spot.category || '')}
+              </span>
+              <span class="text-[10px] font-bold text-emerald-600">★ ${escapeHtml(spot.rating || '4.5')}</span>
+            </div>
+
+            <a href="${detailUrl}" class="text-xs font-extrabold text-slate-900 hover:text-emerald-600 line-clamp-1 mt-0.5 block">
+              ${escapeHtml(spot.name)}
+            </a>
+
+            <div class="flex items-center justify-between mt-1.5 gap-2">
+              <span class="text-[10px] font-bold text-slate-500 truncate">
+                📍 ${escapeHtml(spot.area || 'Bali')} · ${priceText}
+              </span>
+
+              <button type="button"
+                onclick="toggleSelection(${dayIndex}, ${spot.id}, '${type}')"
+                class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold shrink-0 cursor-pointer transition ${
+                  isSelected
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                }">
+                ${isSelected ? 'Selected ✓' : 'Add'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDays() {
+      const container = document.getElementById('daysContainer');
+      if (!container) return;
+
+      syncUrlState();
+
+      let html = '';
+      daysPlan.forEach((plan, idx) => {
+        const dayNum = idx + 1;
+        const stays = getPlacesForArea(plan.area, 'stay');
+        const activities = getPlacesForArea(plan.area, 'activity');
+
+        const areaSelectOptions = AREA_OPTIONS.map(areaOpt => {
+          const selected = areaOpt.toLowerCase() === String(plan.area).toLowerCase() ? 'selected' : '';
+          return `<option value="${escapeHtml(areaOpt)}" ${selected}>${escapeHtml(areaOpt)}</option>`;
+        }).join('');
+
+        const staysHtml = stays.length > 0
+          ? stays.map(s => renderSpotCard(s, idx, 'stay', plan.selectedStayId === s.id)).join('')
+          : `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-400">No hotel or villa found for ${escapeHtml(plan.area)}.</div>`;
+
+        const activitiesHtml = activities.length > 0
+          ? activities.map(a => renderSpotCard(a, idx, 'activity', plan.selectedTourIds.includes(a.id))).join('')
+          : `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-400">No tour or waterfall found for ${escapeHtml(plan.area)}.</div>`;
+
+        html += `
+          <section class="bg-white/95 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-3">
+                <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-600 text-white shadow-sm">
+                  Day ${dayNum}
+                </span>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                  ${escapeHtml(plan.area)} Itinerary
+                </h2>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <label for="area-day-${idx}" class="text-[11px] font-bold text-slate-500">Destination:</label>
+                <select id="area-day-${idx}" onchange="changeDayArea(${idx}, this.value)"
+                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-50 border border-slate-300 text-slate-800 focus:outline-none focus:border-emerald-500">
+                  ${areaSelectOptions}
+                </select>
+                ${daysPlan.length > 1 ? `
+                  <button type="button" onclick="removeDay(${idx})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-rose-600 hover:bg-rose-50 border border-slate-200 cursor-pointer">
+                    Remove
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- HOTELS & VILLAS -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="bed" class="w-4 h-4 text-emerald-600"></i>
+                    Hotels &amp; Villas (${stays.length})
+                  </h3>
+                </div>
+                <div class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                  ${staysHtml}
+                </div>
+              </div>
+
+              <!-- BALI TOURS & WATERFALL -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="compass" class="w-4 h-4 text-teal-600"></i>
+                    Bali Tours &amp; Waterfalls (${activities.length})
+                  </h3>
+                </div>
+                <div class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                  ${activitiesHtml}
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      });
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function changeDayArea(dayIndex, newArea) {
+      daysPlan[dayIndex].area = newArea;
+      daysPlan[dayIndex].selectedStayId = null;
+      daysPlan[dayIndex].selectedTourIds = [];
+      renderDays();
+    }
+
+    function toggleSelection(dayIndex, spotId, type) {
+      const plan = daysPlan[dayIndex];
+      if (type === 'stay') {
+        plan.selectedStayId = plan.selectedStayId === spotId ? null : spotId;
+      } else {
+        const exists = plan.selectedTourIds.includes(spotId);
+        plan.selectedTourIds = exists
+          ? plan.selectedTourIds.filter(id => id !== spotId)
+          : [...plan.selectedTourIds, spotId];
+      }
+      renderDays();
+    }
+
+    function addDay() {
+      const nextNum = daysPlan.length + 1;
+      const defaultArea = AREA_OPTIONS[(nextNum - 1) % AREA_OPTIONS.length];
+      daysPlan.push({
+        day: nextNum,
+        area: defaultArea,
+        selectedStayId: null,
+        selectedTourIds: []
+      });
+      renderDays();
+    }
+
+    function removeDay(dayIndex) {
+      if (daysPlan.length <= 1) return;
+      daysPlan.splice(dayIndex, 1);
+      renderDays();
+    }
+
+    function resetDays() {
+      daysPlan = [
+        { day: 1, area: 'Ubud', selectedStayId: null, selectedTourIds: [] },
+        { day: 2, area: 'Seminyak', selectedStayId: null, selectedTourIds: [] }
+      ];
+      renderDays();
+    }
+
+    function copyPlanLink() {
+      syncUrlState();
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const label = document.getElementById('shareBtnText');
+        if (label) {
+          label.innerText = 'Copied!';
+          setTimeout(() => { label.innerText = 'Copy Link'; }, 1800);
+        }
+      });
+    }
+
+    initPlanner();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
