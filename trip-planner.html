@@ -379,23 +379,29 @@
       });
     }
 
+    function formatNaturalList(items) {
+      if (items.length === 0) return '';
+      if (items.length === 1) return items[0];
+      if (items.length === 2) return `${items[0]} and ${items[1]}`;
+      return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+    }
+
     function buildSmartSummaryText(activeDaysData) {
       const activeDayCount = activeDaysData.length;
-      const areaList = activeDaysData.map(d => d.area);
-      const uniqueAreas = Array.from(new Set(areaList));
+      const uniqueAreas = Array.from(new Set(activeDaysData.map(d => d.area)));
 
-      const intro = `Rencana ${activeDayCount} hari aktif di ${uniqueAreas.join(', ')}: `;
+      const intro = `Your ${activeDayCount}-day Bali plan covers ${formatNaturalList(uniqueAreas)}: `;
       const daySentences = activeDaysData.map(d => {
         const parts = [];
         if (d.stayObj) {
-          parts.push(`menginap di ${d.stayObj.name}`);
+          parts.push(`staying at ${d.stayObj.name}`);
         }
         if (d.savedWidgets.length > 0) {
           const actNames = d.savedWidgets.map(w => w.title);
-          parts.push(`agenda aktivitas meliputi ${actNames.join(', ')}`);
+          parts.push(`enjoying ${formatNaturalList(actNames)}`);
         }
-        const detail = parts.length > 0 ? parts.join(' serta ') : 'belum ada item dipilih';
-        return `Hari ${d.dayNum} (${d.area}) berfokus pada ${detail}.`;
+        const detail = parts.length > 0 ? parts.join(' and ') : 'no items selected yet';
+        return `Day ${d.dayNum} in ${d.area} centers on ${detail}.`;
       });
 
       return `${intro}${daySentences.join(' ')}`;
@@ -689,7 +695,7 @@
                 </div>
               </div>
 
-              <!-- TERPISAH PER BAGIAN: TOURS & OUTDOOR, SPA, WATER ACTIVITIES -->
+              <!-- SEPARATED BY SECTION: TOURS & OUTDOOR, SPA, WATER ACTIVITIES -->
               <div class="space-y-4">
                 <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <i data-lucide="compass" class="w-4 h-4 text-teal-600"></i>
