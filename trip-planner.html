@@ -110,21 +110,37 @@
         </div>
       </section>
 
-      <!-- SELECTED ITINERARY SUMMARY -->
-      <section id="selectedSummarySection" class="hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
-        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
-          <div class="flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
-              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+      <!-- SELECTED ITINERARY SUMMARY + SMART SUMMARY (LIGHT THEME) -->
+      <section id="selectedSummarySection" class="hidden bg-white/95 border border-emerald-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
             </span>
             <div>
-              <h2 class="text-sm font-black tracking-tight text-white">Your Selected Trip Plan</h2>
-              <p id="selectedSummaryCount" class="text-[11px] text-slate-400">0 items selected</p>
+              <h2 class="text-sm font-black tracking-tight text-slate-900">Your Selected Trip Plan</h2>
+              <p id="selectedSummaryCount" class="text-[11px] text-slate-500">0 items selected</p>
             </div>
           </div>
-          <button type="button" onclick="clearAllSelections()" class="text-[11px] font-bold text-rose-300 hover:text-rose-200 px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20 cursor-pointer transition">
-            Clear Selected
-          </button>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copySmartSummary()" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 cursor-pointer transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span id="copySummaryBtnText">Copy Summary</span>
+            </button>
+            <button type="button" onclick="clearAllSelections()" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition">
+              Clear Selected
+            </button>
+          </div>
+        </div>
+
+        <!-- SMART AUTO-SUMMARY BOX -->
+        <div id="smartSummaryBox" class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-800">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Smart Itinerary Recap</span>
+          </div>
+          <p id="smartSummaryNarrative" class="text-xs text-slate-700 leading-relaxed"></p>
         </div>
 
         <div id="selectedSummaryBody" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
@@ -189,6 +205,7 @@
     let allStays = [];
     let allActivityWidgets = [];
     let sortedAreas = [...BASE_AREAS];
+    let latestPlainSummaryText = '';
 
     let daysPlan = [
       { day: 1, area: 'Ubud', selectedStayId: null, selectedWidgetIds: [] },
@@ -362,14 +379,38 @@
       });
     }
 
+    function buildSmartSummaryText(activeDaysData) {
+      const activeDayCount = activeDaysData.length;
+      const areaList = activeDaysData.map(d => d.area);
+      const uniqueAreas = Array.from(new Set(areaList));
+
+      const intro = `Rencana ${activeDayCount} hari aktif di ${uniqueAreas.join(', ')}: `;
+      const daySentences = activeDaysData.map(d => {
+        const parts = [];
+        if (d.stayObj) {
+          parts.push(`menginap di ${d.stayObj.name}`);
+        }
+        if (d.savedWidgets.length > 0) {
+          const actNames = d.savedWidgets.map(w => w.title);
+          parts.push(`agenda aktivitas meliputi ${actNames.join(', ')}`);
+        }
+        const detail = parts.length > 0 ? parts.join(' serta ') : 'belum ada item dipilih';
+        return `Hari ${d.dayNum} (${d.area}) berfokus pada ${detail}.`;
+      });
+
+      return `${intro}${daySentences.join(' ')}`;
+    }
+
     function renderSelectedSummary() {
       const sectionEl = document.getElementById('selectedSummarySection');
       const bodyEl = document.getElementById('selectedSummaryBody');
       const countEl = document.getElementById('selectedSummaryCount');
-      if (!sectionEl || !bodyEl || !countEl) return;
+      const narrativeEl = document.getElementById('smartSummaryNarrative');
+      if (!sectionEl || !bodyEl || !countEl || !narrativeEl) return;
 
       let totalCount = 0;
       let cardsHtml = '';
+      const activeDaysData = [];
 
       daysPlan.forEach((plan, dayIdx) => {
         const stayObj = plan.selectedStayId
@@ -385,16 +426,23 @@
         if (stayObj) totalCount += 1;
         totalCount += savedWidgets.length;
 
+        activeDaysData.push({
+          dayNum: dayIdx + 1,
+          area: plan.area,
+          stayObj,
+          savedWidgets
+        });
+
         const stayBadge = stayObj
           ? `
-            <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2">
+            <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-2xs">
               <div class="min-w-0">
-                <span class="text-[9px] font-mono uppercase text-emerald-400 font-bold block">Stay · ${escapeHtml(stayObj.category)}</span>
-                <a href="./spot-detail.html?slug=${createSlug(stayObj.name)}" class="text-xs font-bold text-white hover:text-emerald-300 truncate block">
+                <span class="text-[9px] font-mono uppercase text-emerald-700 font-bold block">Stay · ${escapeHtml(stayObj.category)}</span>
+                <a href="./spot-detail.html?slug=${createSlug(stayObj.name)}" class="text-xs font-extrabold text-slate-900 hover:text-emerald-600 truncate block">
                   ${escapeHtml(stayObj.name)}
                 </a>
               </div>
-              <button type="button" onclick="toggleStay(${dayIdx}, ${stayObj.id})" class="text-[10px] font-bold text-slate-400 hover:text-rose-300 shrink-0 cursor-pointer">
+              <button type="button" onclick="toggleStay(${dayIdx}, ${stayObj.id})" class="text-[11px] font-bold text-slate-400 hover:text-rose-600 shrink-0 cursor-pointer">
                 ✕
               </button>
             </div>
@@ -402,22 +450,22 @@
           : '';
 
         const widgetsBadges = savedWidgets.map(w => `
-          <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2">
+          <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-2xs">
             <div class="min-w-0">
-              <span class="text-[9px] font-mono uppercase text-cyan-400 font-bold block">${escapeHtml(w.category)}</span>
-              <span class="text-xs font-bold text-white truncate block">${escapeHtml(w.title)}</span>
+              <span class="text-[9px] font-mono uppercase text-cyan-700 font-bold block">${escapeHtml(w.category)}</span>
+              <span class="text-xs font-extrabold text-slate-900 truncate block">${escapeHtml(w.title)}</span>
             </div>
-            <button type="button" onclick="toggleWidget(${dayIdx}, ${w.id})" class="text-[10px] font-bold text-slate-400 hover:text-rose-300 shrink-0 cursor-pointer">
+            <button type="button" onclick="toggleWidget(${dayIdx}, ${w.id})" class="text-[11px] font-bold text-slate-400 hover:text-rose-600 shrink-0 cursor-pointer">
               ✕
             </button>
           </div>
         `).join('');
 
         cardsHtml += `
-          <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-emerald-300">Day ${dayIdx + 1} · ${escapeHtml(plan.area)}</span>
-              <span class="text-[10px] text-slate-400 font-mono">
+              <span class="text-xs font-black text-emerald-700">Day ${dayIdx + 1} · ${escapeHtml(plan.area)}</span>
+              <span class="text-[10px] text-slate-500 font-mono">
                 ${(stayObj ? 1 : 0) + savedWidgets.length} selected
               </span>
             </div>
@@ -432,12 +480,28 @@
       if (totalCount === 0) {
         sectionEl.classList.add('hidden');
         bodyEl.innerHTML = '';
+        narrativeEl.innerText = '';
+        latestPlainSummaryText = '';
         return;
       }
+
+      latestPlainSummaryText = buildSmartSummaryText(activeDaysData);
+      narrativeEl.innerText = latestPlainSummaryText;
 
       sectionEl.classList.remove('hidden');
       countEl.innerText = `${totalCount} item${totalCount > 1 ? 's' : ''} saved in your itinerary`;
       bodyEl.innerHTML = cardsHtml;
+    }
+
+    function copySmartSummary() {
+      if (!latestPlainSummaryText) return;
+      navigator.clipboard.writeText(latestPlainSummaryText).then(() => {
+        const label = document.getElementById('copySummaryBtnText');
+        if (label) {
+          label.innerText = 'Copied!';
+          setTimeout(() => { label.innerText = 'Copy Summary'; }, 1800);
+        }
+      });
     }
 
     function renderStayCard(spot, dayIndex, isSelected) {
