@@ -762,15 +762,23 @@
 
       const villaPhotos = (places || [])
         .filter(p => {
-          const text = `${p.category || ''} ${p.type || ''} ${p.name || ''}`.toLowerCase();
-          return text.includes('villa') || text.includes('house');
+          const catType = `${p.category || ''} ${p.type || ''}`.toLowerCase();
+          const name = String(p.name || '').toLowerCase();
+          return catType.includes('villa') || catType.includes('house') || name.includes('villa');
         })
         .flatMap(extractAllSpotImages);
 
       const hotelPhotos = (places || [])
         .filter(p => {
-          const text = `${p.category || ''} ${p.type || ''} ${p.name || ''}`.toLowerCase();
-          return text.includes('hotel') || text.includes('resort');
+          const catType = `${p.category || ''} ${p.type || ''}`.toLowerCase();
+          const name = String(p.name || '').toLowerCase();
+          const isExplicitVilla = catType.includes('villa') || name.includes('villa');
+
+          if (isExplicitVilla && !catType.includes('hotel')) {
+            return false;
+          }
+
+          return catType.includes('hotel') || catType.includes('resort') || name.includes('hotel');
         })
         .flatMap(extractAllSpotImages);
 
