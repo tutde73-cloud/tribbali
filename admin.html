@@ -12,7 +12,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- SUPABASE AUTH LOGIN MODAL -->
+  <!-- SUPABASE GOOGLE OAUTH LOGIN MODAL -->
   <div id="passwordModal" class="fixed inset-0 z-[9999] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-slate-200 text-center space-y-6">
       <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-inner">
@@ -20,22 +20,14 @@
       </div>
       <div>
         <h2 class="text-base font-extrabold text-slate-900">Restricted Admin Access</h2>
-        <p class="text-xs text-slate-500 mt-1">Sign in with your authorized SpotTribe admin account.</p>
+        <p class="text-xs text-slate-500 mt-1">Sign in with your authorized Google admin account to manage SpotTribe Bali.</p>
       </div>
-      <form onsubmit="handleUnlock(event)" class="space-y-3 text-left">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Admin Email</label>
-          <input type="email" id="adminEmailInput" required placeholder="admin@example.com" autocomplete="email" class="w-full text-sm border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:border-emerald-600 font-semibold bg-slate-50">
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Password</label>
-          <input type="password" id="adminPasswordInput" required placeholder="Enter password..." autocomplete="current-password" class="w-full text-sm border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:border-emerald-600 font-bold bg-slate-50">
-        </div>
-        <button type="submit" id="loginSubmitBtn" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer">
-          Sign In to Admin 🚀
+      <div class="space-y-3">
+        <button type="button" id="googleLoginBtn" onclick="signInWithGoogle()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer flex items-center justify-center gap-2">
+          <span>Continue with Google 🚀</span>
         </button>
-      </form>
-      <p id="errorMsg" class="text-rose-500 text-[11px] font-bold hidden">Invalid email or password. Please try again.</p>
+      </div>
+      <p id="errorMsg" class="text-rose-500 text-[11px] font-bold hidden">Access denied. This Google account is not authorized for admin access.</p>
     </div>
   </div>
 
@@ -385,7 +377,7 @@
 
   </main>
 
-  <!-- SCRIPT ADMIN & SUPABASE AUTH -->
+  <!-- SCRIPT ADMIN & SUPABASE GOOGLE OAUTH -->
   <script>
     const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
@@ -428,7 +420,7 @@
           isAdminReady = false;
           modal.style.display = 'flex';
           await clientSupabase.auth.signOut();
-          showAuthError('Access denied: this account is not authorized as admin.');
+          showAuthError('Access denied. This Google account is not authorized for admin access.');
         }
       } else {
         isAdminReady = false;
@@ -445,41 +437,30 @@
       applySessionGuard(session);
     });
 
-    async function handleUnlock(event) {
-      event.preventDefault();
-      const email = document.getElementById('adminEmailInput').value.trim();
-      const password = document.getElementById('adminPasswordInput').value;
+    async function signInWithGoogle() {
+      const btn = document.getElementById('googleLoginBtn');
       const errorMsg = document.getElementById('errorMsg');
-      const submitBtn = document.getElementById('loginSubmitBtn');
-
       errorMsg.classList.add('hidden');
-      submitBtn.disabled = true;
-      submitBtn.innerText = 'Signing in...';
+      btn.disabled = true;
+      btn.innerHTML = '<span>Redirecting to Google...</span>';
 
-      try {
-        const { data, error } = await clientSupabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          showAuthError(error.message || 'Invalid email or password. Please try again.');
-          document.getElementById('adminPasswordInput').value = '';
-          return;
+      const { error } = await clientSupabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.href
         }
-        if (!isAuthorizedAdmin(data?.session)) {
-          await clientSupabase.auth.signOut();
-          showAuthError('Access denied: this account is not authorized as admin.');
-          document.getElementById('adminPasswordInput').value = '';
-        }
-      } catch (err) {
-        showAuthError('Login failed. Please try again.');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerText = 'Sign In to Admin 🚀';
+      });
+
+      if (error) {
+        showAuthError(error.message || 'Failed to start Google sign-in.');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Continue with Google 🚀</span>';
       }
     }
 
     async function handleLogout() {
       await clientSupabase.auth.signOut();
       isAdminReady = false;
-      document.getElementById('adminPasswordInput').value = '';
       document.getElementById('passwordModal').style.display = 'flex';
     }
 
