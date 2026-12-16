@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="robots" content="noindex, nofollow" />
   <title>SpotTribe Bali — Unified Admin Dashboard</title>
 
   <!-- Tailwind CSS & Supabase -->
@@ -11,36 +12,48 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- PASSWORD GATE OVERLAY -->
-  <div id="passwordModal" class="fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+  <!-- SUPABASE AUTH LOGIN MODAL -->
+  <div id="passwordModal" class="fixed inset-0 z-[9999] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-slate-200 text-center space-y-6">
       <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-inner">
         🔒
       </div>
       <div>
         <h2 class="text-base font-extrabold text-slate-900">Restricted Admin Access</h2>
-        <p class="text-xs text-slate-500 mt-1">Please enter your password to access the SpotTribe management panel.</p>
+        <p class="text-xs text-slate-500 mt-1">Sign in with your Supabase admin account to manage SpotTribe Bali.</p>
       </div>
-      <form onsubmit="handleUnlock(event)" class="space-y-3">
-        <input type="password" id="adminPasswordInput" placeholder="Enter password..." required class="w-full text-sm text-center tracking-widest border border-slate-300 rounded-xl px-4 py-3 focus:outline-none focus:border-emerald-600 font-bold bg-slate-50">
-        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer">
-          Unlock Panel 🚀
+      <form onsubmit="handleUnlock(event)" class="space-y-3 text-left">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Admin Email</label>
+          <input type="email" id="adminEmailInput" required placeholder="admin@example.com" autocomplete="email" class="w-full text-sm border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:border-emerald-600 font-semibold bg-slate-50">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Password</label>
+          <input type="password" id="adminPasswordInput" required placeholder="Enter password..." autocomplete="current-password" class="w-full text-sm border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:border-emerald-600 font-bold bg-slate-50">
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer">
+          Sign In to Admin 🚀
         </button>
       </form>
-      <p id="errorMsg" class="text-rose-500 text-[11px] font-bold hidden">Incorrect password. Please try again.</p>
+      <p id="errorMsg" class="text-rose-500 text-[11px] font-bold hidden">Invalid email or password. Please try again.</p>
     </div>
   </div>
 
   <!-- HEADER NAVBAR -->
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50">
-    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-      <div class="flex items-center gap-3">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <span class="text-2xl">⚡</span>
-        <h1 class="font-extrabold text-base tracking-tight">SpotTribe Unified Admin</h1>
+        <h1 class="font-extrabold text-base tracking-tight truncate">SpotTribe Unified Admin</h1>
       </div>
-      <a href="./index.html" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl transition">
-        ← Back to App
-      </a>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="./index.html" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl transition">
+          ← App
+        </a>
+        <button type="button" onclick="handleLogout()" class="text-xs font-bold bg-rose-600/90 hover:bg-rose-600 text-white px-3.5 py-2 rounded-xl transition cursor-pointer">
+          Logout
+        </button>
+      </div>
     </div>
   </header>
 
@@ -61,12 +74,12 @@
 
   <!-- MAIN CONTENT -->
   <main class="max-w-5xl mx-auto px-6 py-8 flex-grow w-full space-y-8">
-    
+
     <!-- ================= TAB 1: PLACES / SPOTS FORM & DIRECTORY ================= -->
     <div id="sectionSpots" class="space-y-8">
       <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
         <h2 id="formTitle" class="font-bold text-lg text-slate-900 mb-4">➕ Add New Curated Spot</h2>
-        
+
         <form id="adminSpotForm" onsubmit="handleSaveSpot(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <input type="hidden" id="spotId">
 
@@ -127,9 +140,9 @@
           <div class="sm:col-span-2 bg-sky-50/60 p-4 rounded-2xl border border-sky-200 space-y-3">
             <label class="block text-xs font-extrabold text-sky-900 uppercase tracking-wide">📸 Hotel Photo Gallery Uploader (Multiple Images)</label>
             <p class="text-[11px] text-slate-600">Pilih satu atau banyak foto sekaligus untuk galeri hotel ini. Sistem akan otomatis mengompres dan menyimpannya.</p>
-            
+
             <input type="file" id="spotGalleryFiles" accept="image/*" multiple onchange="handleUploadSpotGallery(event)" class="w-full text-xs border border-sky-300 rounded-xl px-2 py-1.5 bg-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-700 cursor-pointer">
-            
+
             <div id="adminSpotGalleryPreview" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
               <p class="text-xs text-slate-400 italic">Belum ada foto galeri tambahan diunggah.</p>
             </div>
@@ -202,7 +215,7 @@
     <div id="sectionWidgets" class="space-y-8 hidden">
       <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
         <h2 id="widgetFormTitle" class="font-bold text-lg text-slate-900 mb-4">➕ Add New Activity Widget</h2>
-        
+
         <form id="adminWidgetForm" onsubmit="handleSaveWidget(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <input type="hidden" id="widgetId">
 
@@ -272,7 +285,7 @@
     <div id="sectionArticles" class="space-y-8 hidden">
       <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
         <h2 id="articleFormTitle" class="font-bold text-lg text-slate-900 mb-4">➕ Add New Journal Article (SEO)</h2>
-        
+
         <form id="adminArticleForm" onsubmit="handleSaveArticle(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <input type="hidden" id="articleId">
 
@@ -304,7 +317,7 @@
               </div>
             </div>
 
-            <!-- TOOLBAR FORMAT TEKS (BOLD, UKURAN FONT, HEADING, LIST, LINK) -->
+            <!-- TOOLBAR FORMAT TEKS -->
             <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-2xl bg-slate-100/90 border border-slate-200">
               <button type="button" onclick="wrapSelection('<strong>', '</strong>', 'bold text')" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-xs rounded-xl border border-slate-200 shadow-2xs cursor-pointer" title="Bold">
                 B
@@ -339,13 +352,13 @@
             <textarea id="articleContent" rows="10" required placeholder="Tulis atau paste isi artikel lengkap di sini..." class="w-full text-xs font-mono border border-slate-200 rounded-2xl p-3 focus:outline-none focus:border-indigo-500 bg-slate-50/50 leading-relaxed"></textarea>
           </div>
 
-          <!-- FITUR UPLOAD BANYAK GAMBAR UNTUK ARTIKEL (DENGAN AUTO-COMPRESS) -->
+          <!-- FITUR UPLOAD BANYAK GAMBAR UNTUK ARTIKEL -->
           <div class="sm:col-span-2 bg-indigo-50/60 p-4 rounded-2xl border border-indigo-200 space-y-3">
             <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wide">🖼️ Article Image Uploader (Multiple Images with Auto-Compress)</label>
             <p class="text-[11px] text-slate-600">Pilih satu atau banyak gambar sekaligus. Sistem akan otomatis mengompres ukurannya agar cepat dimuat. Salin kode HTML-nya dan tempel ke konten.</p>
-            
+
             <input type="file" id="articleImageFiles" accept="image/*" multiple onchange="handleUploadArticleImages(event)" class="w-full text-xs border border-indigo-300 rounded-xl px-2 py-1.5 bg-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
-            
+
             <div id="articleImageGallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <p class="text-xs text-slate-400 italic">Belum ada gambar yang diunggah untuk artikel ini.</p>
             </div>
@@ -372,29 +385,85 @@
 
   </main>
 
-  <!-- SCRIPT ADMIN & AUTH -->
+  <!-- SCRIPT ADMIN & SUPABASE AUTH -->
   <script>
-    const CORRECT_PASSWORD = "Tutde227394";
+    const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
+    const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    if (localStorage.getItem("spottribe_admin_auth") === "true") {
-      document.getElementById("passwordModal").style.display = "none";
+    let windowSpotsData = {};
+    let windowWidgetsData = {};
+    let windowArticlesData = {};
+    let currentSpotGalleryUrls = [];
+    let isAdminReady = false;
+
+    function loadAllAdminData() {
+      fetchAdminSpots();
+      fetchAdminWidgets();
+      fetchAdminArticles();
     }
 
-    function handleUnlock(event) {
-      event.preventDefault();
-      const enteredPass = document.getElementById("adminPasswordInput").value;
-      const errorMsg = document.getElementById("errorMsg");
-
-      if (enteredPass === CORRECT_PASSWORD) {
-        localStorage.setItem("spottribe_admin_auth", "true");
-        document.getElementById("passwordModal").style.display = "none";
-        fetchAdminSpots();
-        fetchAdminWidgets();
-        fetchAdminArticles();
+    async function initAuthGuard() {
+      const { data: { session } } = await clientSupabase.auth.getSession();
+      const modal = document.getElementById('passwordModal');
+      if (session && session.user) {
+        modal.style.display = 'none';
+        if (!isAdminReady) {
+          isAdminReady = true;
+          loadAllAdminData();
+        }
       } else {
-        errorMsg.classList.remove("hidden");
-        document.getElementById("adminPasswordInput").value = "";
+        isAdminReady = false;
+        modal.style.display = 'flex';
       }
+    }
+
+    clientSupabase.auth.onAuthStateChange((_event, session) => {
+      const modal = document.getElementById('passwordModal');
+      if (session && session.user) {
+        modal.style.display = 'none';
+        if (!isAdminReady) {
+          isAdminReady = true;
+          loadAllAdminData();
+        }
+      } else {
+        isAdminReady = false;
+        modal.style.display = 'flex';
+      }
+    });
+
+    async function handleUnlock(event) {
+      event.preventDefault();
+      const email = document.getElementById('adminEmailInput').value.trim();
+      const password = document.getElementById('adminPasswordInput').value;
+      const errorMsg = document.getElementById('errorMsg');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+
+      errorMsg.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Signing in...';
+
+      try {
+        const { error } = await clientSupabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          errorMsg.textContent = error.message || 'Invalid email or password. Please try again.';
+          errorMsg.classList.remove('hidden');
+          document.getElementById('adminPasswordInput').value = '';
+        }
+      } catch (err) {
+        errorMsg.textContent = 'Login failed. Please try again.';
+        errorMsg.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Sign In to Admin 🚀';
+      }
+    }
+
+    async function handleLogout() {
+      await clientSupabase.auth.signOut();
+      isAdminReady = false;
+      document.getElementById('adminPasswordInput').value = '';
+      document.getElementById('passwordModal').style.display = 'flex';
     }
 
     function switchTab(tab) {
@@ -423,15 +492,6 @@
         secArticles.classList.remove('hidden');
       }
     }
-
-    const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
-    const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    let windowSpotsData = {};
-    let windowWidgetsData = {};
-    let windowArticlesData = {};
-    let currentSpotGalleryUrls = [];
 
     function normalizeDbId(rawId) {
       if (rawId === null || rawId === undefined) return rawId;
@@ -517,7 +577,7 @@
         try {
           const compressedFile = await compressImageFile(file);
           const fileName = `gallery_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
-          
+
           const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
           if (uploadError) {
             alert(`Gagal mengunggah ${file.name}: ${uploadError.message}`);
@@ -546,7 +606,7 @@
 
       previewContainer.innerHTML = currentSpotGalleryUrls.map((url, index) => `
         <div class="relative h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm group">
-          <img src="${url}" class="w-full h-full object-cover" />
+          <img src="${escapeHtml(url)}" class="w-full h-full object-cover" />
           <button type="button" onclick="removeGalleryImage(${index})" class="absolute top-1 right-1 bg-rose-600 hover:bg-rose-700 text-white w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shadow cursor-pointer">✕</button>
         </div>
       `).join('');
@@ -572,9 +632,9 @@
         const { data, error } = await query;
         if (error) throw error;
 
-        if (!data || data.length === 0) { 
-          container.innerHTML = `<p class="text-slate-400 text-xs italic text-center py-6">No places found.</p>`; 
-          return; 
+        if (!data || data.length === 0) {
+          container.innerHTML = `<p class="text-slate-400 text-xs italic text-center py-6">No places found.</p>`;
+          return;
         }
 
         windowSpotsData = {};
@@ -620,7 +680,7 @@
       document.getElementById('spotMapUrl').value = spot.map_url || '';
       document.getElementById('spotDescription').value = spot.description || '';
       document.getElementById('spotAffiliateWidget').value = spot.affiliate_widget || '';
-      
+
       currentSpotGalleryUrls = parseGalleryArray(spot.gallery);
       updateGalleryPreviewUI();
 
@@ -643,11 +703,11 @@
       try {
         if (fileInput.files && fileInput.files[0]) {
           saveBtn.innerText = "⏳ Compressing & Uploading...";
-          
+
           const compressedFile = await compressImageFile(fileInput.files[0]);
           const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
           const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
-          
+
           if (uploadError) {
             throw new Error("Upload image failed: " + uploadError.message);
           }
@@ -736,9 +796,9 @@
         const { data, error } = await query;
         if (error) throw error;
 
-        if (!data || data.length === 0) { 
-          container.innerHTML = `<p class="text-slate-400 text-xs italic text-center py-6">No widgets found.</p>`; 
-          return; 
+        if (!data || data.length === 0) {
+          container.innerHTML = `<p class="text-slate-400 text-xs italic text-center py-6">No widgets found.</p>`;
+          return;
         }
 
         windowWidgetsData = {};
@@ -846,9 +906,9 @@
         const { data, error } = await query;
         if (error) throw error;
 
-        if (!data || data.length === 0) { 
-          container.innerHTML = `<p class="text-slate-400 text-xs italic text-center py-6">No articles found.</p>`; 
-          return; 
+        if (!data || data.length === 0) {
+          container.innerHTML = `<p class="text-slate-400 text-xs italic text-center py-6">No articles found.</p>`;
+          return;
         }
 
         windowArticlesData = {};
@@ -878,7 +938,7 @@
 
       const gallery = document.getElementById('articleImageGallery');
       if (gallery.querySelector('p')) {
-        gallery.innerHTML = ''; 
+        gallery.innerHTML = '';
       }
 
       for (let i = 0; i < files.length; i++) {
@@ -886,7 +946,7 @@
         try {
           const compressedFile = await compressImageFile(file);
           const fileName = `article_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
-          
+
           const { error: uploadError } = await clientSupabase.storage.from('spot-images').upload(fileName, compressedFile);
           if (uploadError) {
             alert(`Gagal mengunggah ${file.name}: ${uploadError.message}`);
@@ -899,12 +959,12 @@
 
           const card = document.createElement('div');
           card.className = "flex items-center gap-3 bg-white p-3 rounded-2xl border border-indigo-100 shadow-sm";
-          
+
           const leftBox = document.createElement('div');
           leftBox.className = "flex items-center gap-3 min-w-0 flex-grow";
           const uniqueBtnId = `copyBtn_${Date.now()}_${i}`;
           leftBox.innerHTML = `
-            <img src="${publicUrl}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200" />
+            <img src="${escapeHtml(publicUrl)}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200" />
             <div class="min-w-0 flex-grow">
               <p class="text-[11px] font-bold text-slate-800 truncate mb-1">${escapeHtml(file.name)}</p>
               <button type="button" id="${uniqueBtnId}" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] rounded-lg transition cursor-pointer">
@@ -923,7 +983,7 @@
           alert(`Gagal memproses ${file.name}: ${err.message || err}`);
         }
       }
-      event.target.value = ''; 
+      event.target.value = '';
     }
 
     function autoGenerateSlug() {
@@ -1059,7 +1119,7 @@
       const url = prompt('Masukkan URL tujuan (contoh: https://spottribebali.com/journal.html):', 'https://spottribebali.com/');
       if (!url) return;
 
-      const linkHtml = `<a href="${url.trim()}">${selectedText}</a>`;
+      const linkHtml = `<a href="${escapeHtml(url.trim())}">${escapeHtml(selectedText)}</a>`;
       textarea.value = currentVal.substring(0, start) + linkHtml + currentVal.substring(end);
       textarea.focus();
     }
@@ -1080,7 +1140,7 @@
       const textarea = document.getElementById('articleContent');
       let text = textarea.value.trim();
       if (!text) return;
-      
+
       textarea.value = text.split(/\n+/).map(block => {
         block = block.trim();
         if (!block) return '';
@@ -1096,11 +1156,7 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    if (localStorage.getItem("spottribe_admin_auth") === "true") {
-      fetchAdminSpots();
-      fetchAdminWidgets();
-      fetchAdminArticles();
-    }
+    initAuthGuard();
   </script>
 </body>
 </html>
