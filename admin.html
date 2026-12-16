@@ -12,22 +12,52 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- SUPABASE GOOGLE OAUTH LOGIN MODAL -->
+  <!-- SUPABASE EMAIL & PASSWORD LOGIN MODAL -->
   <div id="passwordModal" class="fixed inset-0 z-[9999] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-slate-200 text-center space-y-6">
-      <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-inner">
-        🔒
-      </div>
-      <div>
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-slate-200 space-y-6">
+      <div class="text-center">
+        <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-inner mb-3">
+          🔒
+        </div>
         <h2 class="text-base font-extrabold text-slate-900">Restricted Admin Access</h2>
-        <p class="text-xs text-slate-500 mt-1">Sign in with your authorized Google admin account to manage SpotTribe Bali.</p>
+        <p class="text-xs text-slate-500 mt-1">Sign in with your authorized admin email &amp; password to manage SpotTribe Bali.</p>
       </div>
-      <div class="space-y-3">
-        <button type="button" id="googleLoginBtn" onclick="signInWithGoogle()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer flex items-center justify-center gap-2">
-          <span>Continue with Google 🚀</span>
+
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-4 text-left">
+        <div>
+          <label for="adminEmail" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Admin Email</label>
+          <input
+            type="email"
+            id="adminEmail"
+            required
+            autocomplete="email"
+            placeholder="admin@example.com"
+            class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+
+        <div>
+          <label for="adminPassword" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Password</label>
+          <input
+            type="password"
+            id="adminPassword"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+
+        <button
+          type="submit"
+          id="emailLoginBtn"
+          class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>Sign In to Admin 🚀</span>
         </button>
-      </div>
-      <p id="errorMsg" class="text-rose-500 text-[11px] font-bold hidden">Access denied. This Google account is not authorized for admin access.</p>
+      </form>
+
+      <p id="errorMsg" class="text-rose-500 text-[11px] font-bold text-center hidden">Access denied. This account is not authorized for admin access.</p>
     </div>
   </div>
 
@@ -83,22 +113,22 @@
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
             <select id="spotCategory" required class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-sky-500 bg-white font-medium">
-              <option value="villas">Villas & Houses (villas)</option>
+              <option value="villas">Villas &amp; Houses (villas)</option>
               <option value="coliving">Coliving Hubs (coliving)</option>
-              <option value="hotel">Hotels & Resorts (hotel)</option>
+              <option value="hotel">Hotels &amp; Resorts (hotel)</option>
               <option value="waterfall">Waterfall (waterfall)</option>
-              <option value="beach">Beach & Surf (beach)</option>
+              <option value="beach">Beach &amp; Surf (beach)</option>
               <option value="volcano">Volcano Trek (volcano)</option>
               <option value="wildlife">Wildlife (wildlife)</option>
               <option value="vehicle">Rent Vehicle (vehicle)</option>
-              <option value="cafe">Cafés & Brunch (cafe)</option>
+              <option value="cafe">Cafés &amp; Brunch (cafe)</option>
               <option value="coworking">Coworking (coworking)</option>
               <option value="visa">Visa Agency (visa)</option>
               <option value="medical">Medical / Clinic (medical)</option>
               <option value="nightclub">Nightclub (nightclub)</option>
               <option value="beachclub">Beach Clubs (beachclub)</option>
               <option value="temple">Temples (temple)</option>
-              <option value="wellness">Yoga & Spa (wellness)</option>
+              <option value="wellness">Yoga &amp; Spa (wellness)</option>
             </select>
           </div>
 
@@ -177,22 +207,22 @@
             <input type="text" id="directorySearch" oninput="fetchAdminSpots()" placeholder="🔍 Search spot name..." class="text-xs border border-slate-300 rounded-xl pl-3 pr-3 py-2 bg-slate-50 text-slate-800 focus:outline-none focus:border-sky-500 w-48 transition">
             <select id="directoryFilter" onchange="fetchAdminSpots()" class="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-bold text-slate-800 focus:outline-none focus:border-sky-500">
               <option value="all">ALL Categories</option>
-              <option value="villas">Villas & Houses</option>
+              <option value="villas">Villas &amp; Houses</option>
               <option value="coliving">Coliving Hubs</option>
-              <option value="hotel">Hotels & Resorts</option>
+              <option value="hotel">Hotels &amp; Resorts</option>
               <option value="waterfall">Waterfall</option>
-              <option value="beach">Beach & Surf</option>
+              <option value="beach">Beach &amp; Surf</option>
               <option value="volcano">Volcano Trek</option>
               <option value="wildlife">Wildlife</option>
               <option value="vehicle">Rent Vehicle</option>
-              <option value="cafe">Cafés & Brunch</option>
+              <option value="cafe">Cafés &amp; Brunch</option>
               <option value="coworking">Coworking</option>
               <option value="visa">Visa Agency</option>
               <option value="medical">Medical / Clinic</option>
               <option value="nightclub">Nightclub</option>
               <option value="beachclub">Beach Clubs</option>
               <option value="temple">Temples</option>
-              <option value="wellness">Yoga & Spa</option>
+              <option value="wellness">Yoga &amp; Spa</option>
             </select>
           </div>
         </div>
@@ -220,9 +250,9 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
             <select id="widgetCategory" required class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 bg-white font-medium">
               <option value="outdoor">Outdoor Activities (outdoor)</option>
-              <option value="tour">Tour & Excursions (tour)</option>
+              <option value="tour">Tour &amp; Excursions (tour)</option>
               <option value="water">Water Activities (water)</option>
-              <option value="massage">Spa & Massage (massage)</option>
+              <option value="massage">Spa &amp; Massage (massage)</option>
             </select>
           </div>
 
@@ -241,7 +271,7 @@
 
           <div class="sm:col-span-2 bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-2">
             <label class="block text-xs font-extrabold text-emerald-900 uppercase tracking-wide">🏷️ Klook Affiliate Widget Code (<code class="text-emerald-700">widget_code</code>)</label>
-            <textarea id="widgetCodeInput" rows="4" required placeholder="<ins class='klk-aff-widget' ...></ins>" class="w-full text-xs font-mono bg-white border border-emerald-300 rounded-xl p-3 focus:outline-none focus:border-emerald-600 shadow-inner"></textarea>
+            <textarea id="widgetCodeInput" rows="4" required placeholder="&lt;ins class='klk-aff-widget' ...&gt;&lt;/ins&gt;" class="w-full text-xs font-mono bg-white border border-emerald-300 rounded-xl p-3 focus:outline-none focus:border-emerald-600 shadow-inner"></textarea>
           </div>
 
           <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
@@ -260,9 +290,9 @@
             <select id="widgetFilter" onchange="fetchAdminWidgets()" class="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
               <option value="all">ALL Categories</option>
               <option value="outdoor">Outdoor Activities</option>
-              <option value="tour">Tour & Excursions</option>
+              <option value="tour">Tour &amp; Excursions</option>
               <option value="water">Water Activities</option>
-              <option value="massage">Spa & Massage</option>
+              <option value="massage">Spa &amp; Massage</option>
             </select>
           </div>
         </div>
@@ -377,11 +407,11 @@
 
   </main>
 
-  <!-- SCRIPT ADMIN & SUPABASE GOOGLE OAUTH -->
+  <!-- SCRIPT ADMIN & SUPABASE EMAIL/PASSWORD AUTH -->
   <script>
     const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
-    const ADMIN_USER_ID = '167e5b00-7c0e-4db2-895a-40475144dc19';
+    const ADMIN_USER_ID = '79591f9d-b227-4fc5-9c6c-c7bf6a0234ab';
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let windowSpotsData = {};
@@ -400,6 +430,20 @@
       errorMsg.classList.remove('hidden');
     }
 
+    function clearAuthError() {
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.textContent = '';
+      errorMsg.classList.add('hidden');
+    }
+
+    function resetLoginButton() {
+      const btn = document.getElementById('emailLoginBtn');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Sign In to Admin 🚀</span>';
+      }
+    }
+
     function loadAllAdminData() {
       fetchAdminSpots();
       fetchAdminWidgets();
@@ -410,7 +454,8 @@
       const modal = document.getElementById('passwordModal');
       if (session && session.user) {
         if (isAuthorizedAdmin(session)) {
-          document.getElementById('errorMsg').classList.add('hidden');
+          clearAuthError();
+          resetLoginButton();
           modal.style.display = 'none';
           if (!isAdminReady) {
             isAdminReady = true;
@@ -419,12 +464,14 @@
         } else {
           isAdminReady = false;
           modal.style.display = 'flex';
+          resetLoginButton();
           await clientSupabase.auth.signOut();
-          showAuthError('Access denied. This Google account is not authorized for admin access.');
+          showAuthError('Access denied. This account is not authorized for admin access.');
         }
       } else {
         isAdminReady = false;
         modal.style.display = 'flex';
+        resetLoginButton();
       }
     }
 
@@ -437,30 +484,45 @@
       applySessionGuard(session);
     });
 
-    async function signInWithGoogle() {
-      const btn = document.getElementById('googleLoginBtn');
-      const errorMsg = document.getElementById('errorMsg');
-      errorMsg.classList.add('hidden');
-      btn.disabled = true;
-      btn.innerHTML = '<span>Redirecting to Google...</span>';
+    async function handleAdminLogin(event) {
+      event.preventDefault();
+      clearAuthError();
 
-      const { error } = await clientSupabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.href
-        }
+      const emailInput = document.getElementById('adminEmail');
+      const passwordInput = document.getElementById('adminPassword');
+      const btn = document.getElementById('emailLoginBtn');
+
+      const email = (emailInput?.value || '').trim();
+      const password = passwordInput?.value || '';
+
+      if (!email || !password) {
+        showAuthError('Email and password are required.');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Signing in...</span>';
+      }
+
+      const { data, error } = await clientSupabase.auth.signInWithPassword({
+        email,
+        password
       });
 
       if (error) {
-        showAuthError(error.message || 'Failed to start Google sign-in.');
-        btn.disabled = false;
-        btn.innerHTML = '<span>Continue with Google 🚀</span>';
+        resetLoginButton();
+        showAuthError(error.message || 'Invalid email or password.');
+        return;
       }
+
+      await applySessionGuard(data?.session || null);
     }
 
     async function handleLogout() {
       await clientSupabase.auth.signOut();
       isAdminReady = false;
+      resetLoginButton();
       document.getElementById('passwordModal').style.display = 'flex';
     }
 
