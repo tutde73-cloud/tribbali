@@ -20,7 +20,7 @@
       </div>
       <div>
         <h2 class="text-base font-extrabold text-slate-900">Restricted Admin Access</h2>
-        <p class="text-xs text-slate-500 mt-1">Sign in with your Supabase admin account to manage SpotTribe Bali.</p>
+        <p class="text-xs text-slate-500 mt-1">Sign in with your authorized SpotTribe admin account.</p>
       </div>
       <form onsubmit="handleUnlock(event)" class="space-y-3 text-left">
         <div>
@@ -389,6 +389,7 @@
   <script>
     const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
+    const ADMIN_USER_ID = '167e5b00-7c0e-4db2-895a-40475144dc19';
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let windowSpotsData = {};
@@ -397,20 +398,37 @@
     let currentSpotGalleryUrls = [];
     let isAdminReady = false;
 
+    function isAuthorizedAdmin(session) {
+      return Boolean(session && session.user && session.user.id === ADMIN_USER_ID);
+    }
+
+    function showAuthError(message) {
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.textContent = message;
+      errorMsg.classList.remove('hidden');
+    }
+
     function loadAllAdminData() {
       fetchAdminSpots();
       fetchAdminWidgets();
       fetchAdminArticles();
     }
 
-    async function initAuthGuard() {
-      const { data: { session } } = await clientSupabase.auth.getSession();
+    async function applySessionGuard(session) {
       const modal = document.getElementById('passwordModal');
       if (session && session.user) {
-        modal.style.display = 'none';
-        if (!isAdminReady) {
-          isAdminReady = true;
-          loadAllAdminData();
+        if (isAuthorizedAdmin(session)) {
+          document.getElementById('errorMsg').classList.add('hidden');
+          modal.style.display = 'none';
+          if (!isAdminReady) {
+            isAdminReady = true;
+            loadAllAdminData();
+          }
+        } else {
+          isAdminReady = false;
+          modal.style.display = 'flex';
+          await clientSupabase.auth.signOut();
+          showAuthError('Access denied: this account is not authorized as admin.');
         }
       } else {
         isAdminReady = false;
@@ -418,18 +436,13 @@
       }
     }
 
+    async function initAuthGuard() {
+      const { data: { session } } = await clientSupabase.auth.getSession();
+      await applySessionGuard(session);
+    }
+
     clientSupabase.auth.onAuthStateChange((_event, session) => {
-      const modal = document.getElementById('passwordModal');
-      if (session && session.user) {
-        modal.style.display = 'none';
-        if (!isAdminReady) {
-          isAdminReady = true;
-          loadAllAdminData();
-        }
-      } else {
-        isAdminReady = false;
-        modal.style.display = 'flex';
-      }
+      applySessionGuard(session);
     });
 
     async function handleUnlock(event) {
@@ -444,15 +457,19 @@
       submitBtn.innerText = 'Signing in...';
 
       try {
-        const { error } = await clientSupabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await clientSupabase.auth.signInWithPassword({ email, password });
         if (error) {
-          errorMsg.textContent = error.message || 'Invalid email or password. Please try again.';
-          errorMsg.classList.remove('hidden');
+          showAuthError(error.message || 'Invalid email or password. Please try again.');
+          document.getElementById('adminPasswordInput').value = '';
+          return;
+        }
+        if (!isAuthorizedAdmin(data?.session)) {
+          await clientSupabase.auth.signOut();
+          showAuthError('Access denied: this account is not authorized as admin.');
           document.getElementById('adminPasswordInput').value = '';
         }
       } catch (err) {
-        errorMsg.textContent = 'Login failed. Please try again.';
-        errorMsg.classList.remove('hidden');
+        showAuthError('Login failed. Please try again.');
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerText = 'Sign In to Admin 🚀';
