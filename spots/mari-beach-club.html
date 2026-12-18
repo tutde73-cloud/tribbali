@@ -30,6 +30,12 @@
       overscroll-behavior-y: none;
       -webkit-overflow-scrolling: touch;
     }
+    #priceBoxContainer .klk-aff-widget,
+    #priceBoxContainer iframe {
+      width: 100% !important;
+      max-width: 100% !important;
+      border-radius: 1.25rem;
+    }
   </style>
 </head>
 <body data-spot-slug="mari-beach-club" class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen pb-20">
@@ -223,6 +229,7 @@
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const DEFAULT_CHALLENGE_IMAGE = 'https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/IMG_2449.jpeg';
+    const KLOOK_WIDGET_SCRIPT_SRC = 'https://affiliate.klook.com/widget/fetch-iframe-init.js';
 
     function getInitialSlug() {
       const params = new URLSearchParams(window.location.search);
@@ -252,15 +259,23 @@
         .replace(/^-+|-+$/g, '');
     }
 
-    function isSafeExternalUrl(rawUrl) {
-      const trimmed = String(rawUrl || '').trim();
-      if (!trimmed) return false;
+    function normalizeExternalUrl(rawUrl) {
+      let trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('//')) trimmed = 'https:' + trimmed;
       try {
         const parsed = new URL(trimmed);
-        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          return parsed.toString();
+        }
       } catch (e) {
-        return false;
+        return '';
       }
+      return '';
+    }
+
+    function isSafeExternalUrl(rawUrl) {
+      return Boolean(normalizeExternalUrl(rawUrl));
     }
 
     function normalizeRelativeUrl(url) {
@@ -308,7 +323,7 @@
         return;
       }
 
-      checkAuthUser();
+      await checkAuthUser();
 
       const container = document.getElementById('priceBoxContainer');
       if (container) {
@@ -411,45 +426,131 @@
 
     function extractHrefFromAffiliate(rawValue) {
       const trimmed = String(rawValue || '').trim();
-      if (!trimmed || trimmed.toLowerCase() === 'null') return '';
-      if (isSafeExternalUrl(trimmed)) return trimmed;
+      if (!trimmed || trimmed.toLowerCase() === 'null' || trimmed.toLowerCase() === 'empty') return '';
+
+      const direct = normalizeExternalUrl(trimmed);
+      if (direct) return direct;
 
       const hrefMatch = trimmed.match(/href\s*=\s*["']([^"']+)["']/i);
-      if (hrefMatch && isSafeExternalUrl(hrefMatch[1])) {
-        return hrefMatch[1];
+      if (hrefMatch) {
+        const normalized = normalizeExternalUrl(hrefMatch[1]);
+        if (normalized) return normalized;
       }
       return '';
+    }
+
+    function parseKlookWidgetConfig(rawHtml) {
+      const str = String(rawHtml || '').trim();
+      if (!str || !str.includes('klk-aff-widget')) return null;
+
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(str, 'text/html');
+        const ins = doc.querySelector('ins.klk-aff-widget');
+        if (!ins) return null;
+
+        const attrs = {};
+        for (const attr of ins.attributes) {
+          if (attr.name.startsWith('data-') && /^[a-z0-9-]+$/i.test(attr.name)) {
+            attrs[attr.name] = attr.value;
+          }
+        }
+
+        const anchor = ins.querySelector('a');
+        const rawHref = anchor ? anchor.getAttribute('href') : '';
+        const safeHref = normalizeExternalUrl(rawHref) || 'https://www.klook.com/';
+        const linkText = anchor && anchor.textContent ? anchor.textContent.trim() : 'Klook.com';
+
+        const scriptEl = doc.querySelector('script[src]');
+        const scriptSrc = scriptEl ? normalizeExternalUrl(scriptEl.getAttribute('src')) : '';
+        const allowedScriptSrc =
+          scriptSrc && /^https:\/\/([a-z0-9-]+\.)*klook\.com\//i.test(scriptSrc)
+            ? scriptSrc
+            : KLOOK_WIDGET_SCRIPT_SRC;
+
+        return { attrs, safeHref, linkText, allowedScriptSrc };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadKlookScriptOnce(src) {
+      const targetSrc = src || KLOOK_WIDGET_SCRIPT_SRC;
+      const existing = document.querySelector('script[data-klook-widget-loader="true"]');
+      if (existing) {
+        if (window.klookWidget && typeof window.klookWidget.init === 'function') {
+          window.klookWidget.init();
+        }
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = targetSrc;
+      script.async = true;
+      script.setAttribute('data-klook-widget-loader', 'true');
+      script.onload = () => {
+        if (window.klookWidget && typeof window.klookWidget.init === 'function') {
+          window.klookWidget.init();
+        }
+      };
+      document.body.appendChild(script);
     }
 
     function renderDynamicPriceBox(spot) {
       const container = document.getElementById('priceBoxContainer');
       if (!container) return;
 
-      if (isAccommodationSpot) {
-        const rawAffiliate = spot.affiliate_widget || spot.affiliate_url || spot.traveloka_url;
-        const safeUrl = extractHrefFromAffiliate(rawAffiliate);
+      const rawAffiliate = spot.affiliate_widget || spot.affiliate_url || spot.traveloka_url || '';
+      const klookCfg = parseKlookWidgetConfig(rawAffiliate);
 
-        if (safeUrl) {
-          container.innerHTML = `
-            <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer sponsored"
-               class="relative overflow-hidden flex flex-col items-center justify-center p-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-3xl shadow-md shadow-emerald-600/20 transition-all duration-300 transform hover:scale-[1.02] border border-emerald-400/40 group text-center w-full min-h-[130px]">
-              <span class="absolute top-2 right-2.5 px-2 py-0.5 text-[8px] font-black bg-amber-400 text-slate-950 rounded-full shadow uppercase">
-                PROMO 🔥
-              </span>
-              <span class="text-[10px] font-bold text-emerald-100 uppercase tracking-wider block">PRICE & BOOKING</span>
-              <div class="flex items-center justify-center gap-1 mt-1">
-                <span class="text-sm font-black text-white group-hover:underline leading-tight">Check Rates & Deals</span>
-              </div>
-            </a>
-          `;
-        } else {
-          container.innerHTML = `
-            <div class="bg-slate-100 p-4 rounded-3xl border border-slate-200 text-center shadow-sm w-full min-h-[130px] flex flex-col justify-center opacity-70 cursor-not-allowed">
-              <span class="text-[10px] text-slate-400 uppercase font-bold block">PRICE & BOOKING</span>
-              <span class="text-xs font-bold text-slate-400 truncate block mt-1">Rates Unavailable</span>
+      if (klookCfg) {
+        container.innerHTML = `
+          <div class="bg-white p-3 rounded-3xl border border-slate-200 shadow-sm w-full min-h-[130px] flex items-center justify-center overflow-hidden">
+            <div id="klookWidgetMount" class="w-full flex items-center justify-center"></div>
+          </div>
+        `;
+
+        const mount = document.getElementById('klookWidgetMount');
+        const ins = document.createElement('ins');
+        ins.className = 'klk-aff-widget';
+        Object.entries(klookCfg.attrs).forEach(([k, v]) => ins.setAttribute(k, v));
+
+        const link = document.createElement('a');
+        link.href = klookCfg.safeHref;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer sponsored';
+        link.textContent = klookCfg.linkText;
+        ins.appendChild(link);
+
+        mount.appendChild(ins);
+        loadKlookScriptOnce(klookCfg.allowedScriptSrc);
+        return;
+      }
+
+      const safeUrl = extractHrefFromAffiliate(rawAffiliate);
+      if (safeUrl) {
+        container.innerHTML = `
+          <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer sponsored"
+             class="relative overflow-hidden flex flex-col items-center justify-center p-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-3xl shadow-md shadow-emerald-600/20 transition-all duration-300 transform hover:scale-[1.02] border border-emerald-400/40 group text-center w-full min-h-[130px]">
+            <span class="absolute top-2 right-2.5 px-2 py-0.5 text-[8px] font-black bg-amber-400 text-slate-950 rounded-full shadow uppercase">
+              PROMO 🔥
+            </span>
+            <span class="text-[10px] font-bold text-emerald-100 uppercase tracking-wider block">PRICE & BOOKING</span>
+            <div class="flex items-center justify-center gap-1 mt-1">
+              <span class="text-sm font-black text-white group-hover:underline leading-tight">Check Rates & Deals</span>
             </div>
-          `;
-        }
+          </a>
+        `;
+        return;
+      }
+
+      if (isAccommodationSpot) {
+        container.innerHTML = `
+          <div class="bg-slate-100 p-4 rounded-3xl border border-slate-200 text-center shadow-sm w-full min-h-[130px] flex flex-col justify-center opacity-70 cursor-not-allowed">
+            <span class="text-[10px] text-slate-400 uppercase font-bold block">PRICE & BOOKING</span>
+            <span class="text-xs font-bold text-slate-400 truncate block mt-1">Rates Unavailable</span>
+          </div>
+        `;
       } else {
         container.innerHTML = `
           <div class="bg-white p-4 rounded-3xl border border-slate-200 text-center shadow-sm w-full min-h-[130px] flex flex-col justify-center">
