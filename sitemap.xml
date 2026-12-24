@@ -865,12 +865,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://spottribebali.com/spots/cascata-bali-bali-waterfall.html</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://spottribebali.com/spots/grudugan-waterfall.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -1009,12 +1003,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://spottribebali.com/spots/sumampan-waterfall.html</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://spottribebali.com/spots/kanto-lampo-waterfall.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -1028,6 +1016,12 @@
   </url>
   <url>
     <loc>https://spottribebali.com/spots/poh-gading-waterfall.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://spottribebali.com/spots/sumampan-waterfall.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
