@@ -1057,25 +1057,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://spottribebali.com/spots/pandawa-beach.html</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://spottribebali.com/spots/dreamland-beach.html</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://spottribebali.com/spots/gunung-payung-beach.html</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://spottribebali.com/spots/nyang-nyang-beach.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1171,7 +1153,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://spottribebali.com/spots/melasti-beach.html</loc>
+    <loc>https://spottribebali.com/spots/pandawa-beach.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1190,6 +1172,18 @@
   </url>
   <url>
     <loc>https://spottribebali.com/spots/atuh-beach.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://spottribebali.com/spots/gunung-payung-beach.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://spottribebali.com/spots/nyang-nyang-beach.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1226,6 +1220,12 @@
   </url>
   <url>
     <loc>https://spottribebali.com/spots/gili-biaha-secret-beach.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://spottribebali.com/spots/melasti-beach.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
