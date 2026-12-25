@@ -150,16 +150,53 @@
     const BASE_CATEGORY_URL = 'https://spottribebali.com/category.html';
 
     const urlParams = new URLSearchParams(window.location.search);
-    const categoryType = urlParams.get('type') || '';
-    const searchQuery = urlParams.get('q');
+    const categoryType = (urlParams.get('type') || '').trim();
+    const searchQuery = (urlParams.get('q') || '').trim();
 
     let currentPage = 1;
     const pageSize = 20;
     let allPlacesData = [];
 
+    function normalizeCategory(val) {
+      const clean = String(val || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[\s_-]+/g, '');
+
+      const aliases = {
+        villa: 'villas',
+        villas: 'villas',
+        coliving: 'coliving',
+        hotel: 'hotel',
+        hotels: 'hotel',
+        resort: 'hotel',
+        resorts: 'hotel',
+        cafe: 'cafe',
+        cafes: 'cafe',
+        restaurant: 'cafe',
+        restaurants: 'cafe',
+        beach: 'beach',
+        beaches: 'beach',
+        beachclub: 'beachclub',
+        beachclubs: 'beachclub',
+        nightclub: 'nightclub',
+        nightclubs: 'nightclub',
+        waterfall: 'waterfall',
+        waterfalls: 'waterfall',
+        temple: 'temple',
+        temples: 'temple',
+        wellness: 'wellness',
+        medical: 'medical',
+        wildlife: 'wildlife',
+        volcano: 'volcano'
+      };
+
+      return aliases[clean] || clean;
+    }
+
     // Cek apakah kategori saat ini termasuk Akomodasi & Living (villas, coliving, hotel)
-    const lowerCategory = categoryType.toLowerCase();
-    const isAccommodationCategory = ['villa', 'villas', 'coliving', 'hotel', 'hotels'].some(c => lowerCategory.includes(c));
+    const normalizedType = normalizeCategory(categoryType);
+    const isAccommodationCategory = ['villas', 'coliving', 'hotel'].includes(normalizedType);
 
     if (isAccommodationCategory) {
       document.getElementById('communityBanner').style.display = 'none';
@@ -201,14 +238,17 @@
 
       const seoTitle = `${pageHeading} — SpotTribe Bali`;
       const seoDesc = `Explore the best curated ${categoryType || 'Bali'} spots, cafes, and hidden gems for digital nomads and expats.`;
+      const canonicalUrl = categoryType
+        ? `${BASE_CATEGORY_URL}?type=${encodeURIComponent(normalizedType)}`
+        : BASE_CATEGORY_URL;
       
       document.title = seoTitle;
       document.getElementById('metaTitle').innerText = seoTitle;
       document.getElementById('metaDesc').setAttribute('content', seoDesc);
       document.getElementById('ogTitle').setAttribute('content', seoTitle);
       document.getElementById('ogDesc').setAttribute('content', seoDesc);
-      document.getElementById('canonicalLink').setAttribute('href', BASE_CATEGORY_URL);
-      document.getElementById('ogUrl').setAttribute('content', BASE_CATEGORY_URL);
+      document.getElementById('canonicalLink').setAttribute('href', canonicalUrl);
+      document.getElementById('ogUrl').setAttribute('content', canonicalUrl);
 
       try {
         const { data: places, error } = await clientSupabase.from('places').select('*').range(0, 1999);
@@ -218,10 +258,9 @@
         let filteredPlaces = places || [];
 
         if (categoryType) {
-          const targetCat = categoryType.toLowerCase();
           filteredPlaces = filteredPlaces.filter(p => {
-            const pCat = (p.category || '').toLowerCase();
-            return pCat.includes(targetCat) || targetCat.includes(pCat);
+            const pCat = normalizeCategory(p.category || p.type || '');
+            return pCat === normalizedType;
           });
         } else if (searchQuery) {
           const q = searchQuery.toLowerCase();
@@ -237,6 +276,7 @@
               <a href="./index.html" class="inline-block mt-3 text-xs font-bold text-emerald-600 bg-emerald-50 px-4 py-2 rounded-xl">Back to Explore</a>
             </div>
           `;
+          document.getElementById('paginationContainer').classList.add('hidden');
           return;
         }
 
