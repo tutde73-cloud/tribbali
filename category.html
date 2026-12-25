@@ -267,6 +267,26 @@
           filteredPlaces = filteredPlaces.filter(p => (p.name || '').toLowerCase().includes(q));
         }
 
+        // Hapus duplikat nama/slug di sisi klien sebagai pengaman tambahan
+        const seen = new Set();
+        filteredPlaces = filteredPlaces.filter(p => {
+          const key = resolveSpotSlug(p);
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        // Urutkan: spot yang punya affiliate_widget tampil paling depan
+        filteredPlaces.sort((a, b) => {
+          const aHasWidget = Boolean(a.affiliate_widget && String(a.affiliate_widget).trim());
+          const bHasWidget = Boolean(b.affiliate_widget && String(b.affiliate_widget).trim());
+
+          if (aHasWidget !== bHasWidget) {
+            return bHasWidget ? 1 : -1;
+          }
+          return (a.id || 0) - (b.id || 0);
+        });
+
         allPlacesData = filteredPlaces;
 
         if (allPlacesData.length === 0) {
@@ -305,6 +325,7 @@
         const mapsButtonLink = spot.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((spot.name || '') + ', ' + (spot.area || 'Bali'))}`;
         const spotSlug = resolveSpotSlug(spot);
         const detailUrl = spotSlug ? `./spots/${encodeURIComponent(spotSlug)}.html` : `./spot-detail.html?id=${encodeURIComponent(spot.id || '')}`;
+        const hasWidget = Boolean(spot.affiliate_widget && String(spot.affiliate_widget).trim());
 
         return `
           <div onclick="window.location.href='${detailUrl}'" class="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer">
@@ -314,6 +335,7 @@
                 <span>Maps</span>
                 <i data-lucide="external-link" class="w-3 h-3"></i>
               </a>
+              ${hasWidget ? `<span class="absolute top-3 right-3 bg-emerald-500 text-white px-2.5 py-1 rounded-xl text-[10px] font-extrabold shadow-sm z-10">Instant Book</span>` : ''}
             </div>
             <div class="p-5 flex flex-col gap-3 flex-grow justify-between">
               <div>
