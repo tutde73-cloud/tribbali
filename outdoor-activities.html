@@ -22,6 +22,8 @@
     }
     .glass-nav-dark { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
     .glass-nav-light { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     
     /* Mengatur agar widget Klook tetap rapi di dalam kartu grid */
     .klook-widget-wrapper {
@@ -88,6 +90,17 @@
   <main class="px-4 sm:px-6 pt-8 pb-12 flex-1">
     <div class="max-w-5xl mx-auto">
 
+      <!-- AREA FILTER BAR -->
+      <div id="areaFilterWrapper" class="hidden mb-6">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Filter by Area</span>
+          <span id="areaCountLabel" class="text-[11px] font-semibold text-slate-400"></span>
+        </div>
+        <div id="areaFilterChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Tombol daerah dirender dinamis -->
+        </div>
+      </div>
+
       <!-- Loading State -->
       <div id="loadingState" class="text-center py-16">
         <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
@@ -101,6 +114,9 @@
         </div>
         <h3 class="text-sm font-bold text-slate-800">No Outdoor Activities Found</h3>
         <p class="text-xs text-slate-500 mt-1">Add widgets with category <code class="bg-slate-100 px-1.5 py-0.5 rounded text-emerald-700 font-mono">outdoor</code> in Supabase to display them here.</p>
+        <button type="button" onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">
+          Reset Filters
+        </button>
       </div>
 
       <!-- Grid Container (1 Kolom di HP, 2 Kolom di Tablet/Desktop agar Widget Klook Lega) -->
@@ -134,14 +150,21 @@
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let allWidgets = [];
+    let selectedArea = 'all';
+
+    function normalizeAreaLabel(item = {}) {
+      const raw = String(item.area || '').trim();
+      if (!raw) return 'Bali';
+      return raw
+        .toLowerCase()
+        .replace(/\b\w/g, ch => ch.toUpperCase());
+    }
 
     async function loadOutdoorWidgets() {
       const loadingEl = document.getElementById('loadingState');
       const emptyEl = document.getElementById('emptyState');
-      const gridEl = document.getElementById('widgetsGrid');
 
       try {
-        // Mengambil data khusus kategori 'outdoor' yang aktif
         const { data, error } = await clientSupabase
           .from('activities_widgets')
           .select('*')
@@ -152,25 +175,97 @@
         if (error) throw error;
 
         loadingEl.classList.add('hidden');
-        allWidgets = data || [];
-        document.getElementById('activityCount').innerText = allWidgets.length;
+
+        // Deduplikasi ringan berdasarkan id atau title
+        const seen = new Set();
+        allWidgets = (data || []).filter(item => {
+          const key = item.id ?? String(item.title || '').trim().toLowerCase();
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        renderAreaChips(allWidgets);
 
         if (allWidgets.length === 0) {
+          document.getElementById('activityCount').innerText = '0';
           emptyEl.classList.remove('hidden');
           return;
         }
 
-        renderWidgets(allWidgets);
+        filterActivities();
       } catch (err) {
         console.error('Error fetching widgets:', err);
         loadingEl.innerHTML = `<p class="text-xs text-rose-600 font-semibold">Failed to load activities. Please try again later.</p>`;
       }
     }
 
+    function renderAreaChips(list) {
+      const wrapper = document.getElementById('areaFilterWrapper');
+      const chipsContainer = document.getElementById('areaFilterChips');
+      const countLabel = document.getElementById('areaCountLabel');
+
+      const areaCounts = new Map();
+      list.forEach(item => {
+        const area = normalizeAreaLabel(item);
+        areaCounts.set(area, (areaCounts.get(area) || 0) + 1);
+      });
+
+      const sortedAreas = Array.from(areaCounts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+      if (sortedAreas.length <= 1) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      const buttons = [
+        { label: 'All Areas', value: 'all', count: list.length },
+        ...sortedAreas.map(([label, count]) => ({ label, value: label, count }))
+      ];
+
+      chipsContainer.innerHTML = buttons.map(btn => {
+        const isActive = (selectedArea.toLowerCase() === 'all' && btn.value === 'all') ||
+          (selectedArea.toLowerCase() === btn.value.toLowerCase());
+
+        return `
+          <button
+            type="button"
+            onclick="selectArea('${escapeHtml(btn.value)}')"
+            class="flex-shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold border transition whitespace-nowrap ${
+              isActive
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            ${escapeHtml(btn.label)} <span class="${isActive ? 'text-emerald-100' : 'text-slate-400'} ml-1">${btn.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      countLabel.textContent = `${sortedAreas.length} areas`;
+      wrapper.classList.remove('hidden');
+    }
+
+    function selectArea(areaValue) {
+      selectedArea = areaValue || 'all';
+      renderAreaChips(allWidgets);
+      filterActivities();
+    }
+
+    function resetFilters() {
+      selectedArea = 'all';
+      document.getElementById('filterInput').value = '';
+      renderAreaChips(allWidgets);
+      filterActivities();
+    }
+
     function renderWidgets(list) {
       const gridEl = document.getElementById('widgetsGrid');
       const emptyEl = document.getElementById('emptyState');
       gridEl.innerHTML = '';
+
+      document.getElementById('activityCount').innerText = list.length;
 
       if (list.length === 0) {
         emptyEl.classList.remove('hidden');
@@ -180,9 +275,8 @@
       }
 
       list.forEach(item => {
-        // Membersihkan tag <script> jika user ikut mem-paste script Klook ke dalam kolom widget_code
-        // Karena script utama Klook akan kita panggil satu kali saja di akhir agar tidak bentrok
         const cleanInsHtml = (item.widget_code || '').replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '').trim();
+        const areaText = normalizeAreaLabel(item);
 
         const card = document.createElement('div');
         card.className = "bg-white rounded-3xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between";
@@ -191,7 +285,7 @@
           <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
             <div>
               <h3 class="text-xs font-extrabold text-slate-900 line-clamp-1">${escapeHtml(item.title)}</h3>
-              ${item.area ? `<span class="text-[10px] text-slate-500 font-medium flex items-center gap-1 mt-0.5">📍 ${escapeHtml(item.area)}</span>` : ''}
+              <span class="text-[10px] text-slate-500 font-medium flex items-center gap-1 mt-0.5">📍 ${escapeHtml(areaText)}</span>
             </div>
             <span class="px-2 py-0.5 text-[9px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full shrink-0">
               Outdoor
@@ -204,12 +298,11 @@
         gridEl.appendChild(card);
       });
 
-      // Memuat / me-refresh skrip resmi Klook setelah elemen <ins> masuk ke DOM
+      lucide.createIcons();
       initKlookScript();
     }
 
     function initKlookScript() {
-      // Hapus script Klook lama jika ada (saat filtering) agar merender ulang widget yang baru tampil
       const existingScript = document.getElementById('klook-aff-script');
       if (existingScript) {
         existingScript.remove();
@@ -226,9 +319,11 @@
     function filterActivities() {
       const query = document.getElementById('filterInput').value.toLowerCase().trim();
       const filtered = allWidgets.filter(w => {
+        const areaLabel = normalizeAreaLabel(w);
+        const areaMatch = selectedArea.toLowerCase() === 'all' || areaLabel.toLowerCase() === selectedArea.toLowerCase();
         const titleMatch = (w.title || '').toLowerCase().includes(query);
-        const areaMatch = (w.area || '').toLowerCase().includes(query);
-        return titleMatch || areaMatch;
+        const textAreaMatch = (w.area || '').toLowerCase().includes(query);
+        return areaMatch && (!query || titleMatch || textAreaMatch);
       });
       renderWidgets(filtered);
     }
