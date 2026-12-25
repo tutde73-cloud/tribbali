@@ -679,6 +679,42 @@
       return imgs[0] || '';
     }
 
+    function getArticleCoverImage(article, index = 0) {
+      const candidates = [
+        article?.cover_image,
+        article?.image_url,
+        article?.cover_url,
+        article?.image,
+        article?.thumbnail_url,
+        article?.photo_url,
+        article?.banner_url
+      ];
+      for (const c of candidates) {
+        if (typeof c === 'string' && c.trim()) return c.trim();
+      }
+
+      const fallbackImages = [
+        'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80'
+      ];
+
+      // Coba ambil foto spot dari Supabase jika ada yang cocok dengan kata kunci judul/kategori
+      const text = `${article?.title || ''} ${article?.category || ''}`.toLowerCase();
+      if (Array.isArray(allPlaces) && allPlaces.length > 0) {
+        const keywords = text.split(/\s+/).filter(w => w.length >= 4);
+        const matchedSpot = allPlaces.find(spot => {
+          const spotText = `${spot.name || ''} ${spot.area || ''} ${spot.category || ''}`.toLowerCase();
+          return keywords.some(kw => spotText.includes(kw)) && getSpotImage(spot);
+        });
+        if (matchedSpot) return getSpotImage(matchedSpot);
+      }
+
+      return fallbackImages[index % fallbackImages.length];
+    }
+
     function waitImageReady(imgEl, url) {
       return new Promise(resolve => {
         if (!imgEl || !url) return resolve();
@@ -815,6 +851,7 @@
         document.getElementById('mapCount').innerText = allPlaces.length;
         updateAccommodationCoverSlideshows(allPlaces);
         renderMarkers(allPlaces);
+        loadJournalHighlights();
       } catch (err) {
         console.error('Failed to load map markers:', err);
         updateAccommodationCoverSlideshows([]);
@@ -901,23 +938,37 @@
           return;
         }
 
+        const fallbackCover = 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=80';
+
         let html = '';
-        articles.forEach(art => {
+        articles.forEach((art, idx) => {
           const title = escapeHtml(art.title || 'Untitled Journal');
           const category = escapeHtml(art.category || 'Guide');
           const slug = art.slug || createSlug(art.title);
-          const readTime = art.read_time || '5m read';
+          const readTime = escapeHtml(art.read_time || '5m read');
           const artUrl = `./articles/${slug}.html`;
+          const coverUrl = escapeHtml(getArticleCoverImage(art, idx));
 
           html += `
-            <a href="${artUrl}" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3.5 shadow-sm group hover:shadow-md transition-all flex flex-col justify-between">
+            <a href="${artUrl}" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm group hover:shadow-md transition-all flex flex-col justify-between">
               <div>
-                <span class="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">${category}</span>
-                <h3 class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors mt-1.5 line-clamp-2">
-                  ${title}
-                </h3>
+                <div class="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
+                  <img
+                    src="${coverUrl}"
+                    alt="${title}"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='${fallbackCover}';"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
+                <div class="p-3.5 pb-0">
+                  <span class="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">${category}</span>
+                  <h3 class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors mt-1.5 line-clamp-2">
+                    ${title}
+                  </h3>
+                </div>
               </div>
-              <div class="text-[10px] font-bold text-slate-400 mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <div class="text-[10px] font-bold text-slate-400 mx-3.5 mt-3 pt-2 pb-3 border-t border-slate-100 flex items-center justify-between">
                 <span>${readTime}</span>
                 <span class="text-emerald-600 group-hover:translate-x-0.5 transition-transform">→</span>
               </div>
@@ -930,8 +981,6 @@
         console.warn('Gagal memuat journal highlights:', err);
       }
     }
-
-    loadJournalHighlights();
 
     function triggerSearch() {
       const query = document.getElementById('searchInput').value.trim();
