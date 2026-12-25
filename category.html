@@ -23,6 +23,8 @@
   <style>
     body { background-color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding-bottom: 90px; }
     .glass-nav-dark { background: rgba(15, 23, 42, 0.90); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="flex flex-col text-slate-800 min-h-screen justify-between">
@@ -45,7 +47,7 @@
     <main class="max-w-4xl mx-auto px-6 py-8 w-full">
 
       <!-- BANNER COMMUNITY CHALLENGE (DISEMBUNYIKAN KHUSUS UNTUK AKOMODASI: VILLAS, COLIVING, HOTEL) -->
-      <div id="communityBanner" class="mb-8 p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 border border-emerald-500/30 shadow-xl relative overflow-hidden">
+      <div id="communityBanner" class="mb-6 p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 border border-emerald-500/30 shadow-xl relative overflow-hidden">
         <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -63,6 +65,17 @@
               Take charge and upgrade these cover photos! Click any location below, sign in, and upload your own authentic pictures to make it the main cover.
             </p>
           </div>
+        </div>
+      </div>
+
+      <!-- AREA FILTER BAR -->
+      <div id="areaFilterWrapper" class="hidden mb-6">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Filter by Area</span>
+          <span id="areaCountLabel" class="text-[11px] font-semibold text-slate-400"></span>
+        </div>
+        <div id="areaFilterChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Tombol daerah dirender dinamis -->
         </div>
       </div>
 
@@ -152,9 +165,11 @@
     const urlParams = new URLSearchParams(window.location.search);
     const categoryType = (urlParams.get('type') || '').trim();
     const searchQuery = (urlParams.get('q') || '').trim();
+    let selectedArea = 'all';
 
     let currentPage = 1;
     const pageSize = 20;
+    let baseCategoryPlaces = [];
     let allPlacesData = [];
 
     function normalizeCategory(val) {
@@ -215,12 +230,109 @@
       return createSlug(spot.slug || spot.name || '');
     }
 
+    function normalizeAreaLabel(spot = {}) {
+      const raw = String(spot.area || spot.regency || '').trim();
+      if (!raw) return 'Bali';
+      return raw
+        .toLowerCase()
+        .replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
     function renderAmenitiesBadges(amenityString) {
       if (!amenityString || typeof amenityString !== 'string') {
         return `<p class="text-xs text-slate-500 font-medium line-clamp-2">Verified scenic spot & comfortable environment in Bali.</p>`;
       }
 
       return `<p class="text-xs text-slate-500 font-medium line-clamp-2">${escapeHtml(amenityString)}</p>`;
+    }
+
+    function renderAreaChips(places) {
+      const wrapper = document.getElementById('areaFilterWrapper');
+      const chipsContainer = document.getElementById('areaFilterChips');
+      const countLabel = document.getElementById('areaCountLabel');
+
+      const areaCounts = new Map();
+      places.forEach(p => {
+        const area = normalizeAreaLabel(p);
+        areaCounts.set(area, (areaCounts.get(area) || 0) + 1);
+      });
+
+      const sortedAreas = Array.from(areaCounts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+      if (sortedAreas.length <= 1) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      const buttons = [
+        { label: 'All Areas', value: 'all', count: places.length },
+        ...sortedAreas.map(([label, count]) => ({ label, value: label, count }))
+      ];
+
+      chipsContainer.innerHTML = buttons.map(btn => {
+        const isActive = (selectedArea.toLowerCase() === 'all' && btn.value === 'all') ||
+          (selectedArea.toLowerCase() === btn.value.toLowerCase());
+
+        return `
+          <button
+            type="button"
+            onclick="selectArea('${escapeHtml(btn.value)}')"
+            class="flex-shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold border transition whitespace-nowrap ${
+              isActive
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            ${escapeHtml(btn.label)} <span class="${isActive ? 'text-emerald-100' : 'text-slate-400'} ml-1">${btn.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      countLabel.textContent = `${sortedAreas.length} areas`;
+      wrapper.classList.remove('hidden');
+    }
+
+    function applyAreaFilterAndRender() {
+      const container = document.getElementById('spotsContainer');
+      const titleEl = document.getElementById('categoryTitle');
+
+      let pageHeading = 'Category Directory';
+      if (categoryType) {
+        pageHeading = selectedArea.toLowerCase() !== 'all'
+          ? `${categoryType} · ${selectedArea}`
+          : `${categoryType} Spots`;
+      } else if (searchQuery) {
+        pageHeading = `Search: "${searchQuery}"`;
+      }
+      titleEl.innerText = pageHeading;
+
+      let filtered = [...baseCategoryPlaces];
+      if (selectedArea.toLowerCase() !== 'all') {
+        filtered = filtered.filter(p => normalizeAreaLabel(p).toLowerCase() === selectedArea.toLowerCase());
+      }
+
+      allPlacesData = filtered;
+      currentPage = 1;
+
+      if (allPlacesData.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-16 bg-white rounded-3xl border border-slate-200">
+            <p class="text-slate-500 font-semibold text-sm">No spots found for ${escapeHtml(selectedArea)} in this category.</p>
+            <button type="button" onclick="selectArea('all')" class="inline-block mt-3 text-xs font-bold text-emerald-600 bg-emerald-50 px-4 py-2 rounded-xl">Show All Areas</button>
+          </div>
+        `;
+        document.getElementById('paginationContainer').classList.add('hidden');
+        return;
+      }
+
+      renderPagedSpots();
+    }
+
+    function selectArea(areaValue) {
+      selectedArea = areaValue || 'all';
+      renderAreaChips(baseCategoryPlaces);
+      applyAreaFilterAndRender();
     }
 
     async function loadCategorySpots() {
@@ -287,9 +399,10 @@
           return (a.id || 0) - (b.id || 0);
         });
 
-        allPlacesData = filteredPlaces;
+        baseCategoryPlaces = filteredPlaces;
 
-        if (allPlacesData.length === 0) {
+        if (baseCategoryPlaces.length === 0) {
+          document.getElementById('areaFilterWrapper').classList.add('hidden');
           container.innerHTML = `
             <div class="col-span-full text-center py-16 bg-white rounded-3xl border border-slate-200">
               <p class="text-slate-500 font-semibold text-sm">No spots found in this category yet.</p>
@@ -300,7 +413,8 @@
           return;
         }
 
-        renderPagedSpots();
+        renderAreaChips(baseCategoryPlaces);
+        applyAreaFilterAndRender();
 
       } catch (err) {
         console.error('Error loading category spots:', err);
@@ -341,7 +455,7 @@
               <div>
                 <h3 class="font-extrabold text-slate-900 text-base leading-snug hover:text-emerald-600 transition-colors">${escapeHtml(spot.name)}</h3>
                 <p class="text-xs text-slate-500 font-medium flex items-center gap-1 mt-1">
-                  <span class="text-rose-500">📍</span> ${escapeHtml(spot.area || spot.regency || 'Bali')}
+                  <span class="text-rose-500">📍</span> ${escapeHtml(normalizeAreaLabel(spot))}
                 </p>
               </div>
               <div class="pt-2 border-t border-slate-100">
