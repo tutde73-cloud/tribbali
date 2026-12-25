@@ -16,6 +16,8 @@
     body { background-color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding-bottom: 80px; }
     .glass-nav-dark { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(16px); }
     .glass-nav-light { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(16px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .klook-widget-wrapper { width: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
     .klook-widget-wrapper ins { width: 100% !important; max-width: 100% !important; }
   </style>
@@ -57,15 +59,30 @@
 
   <main class="px-4 sm:px-6 pt-8 pb-12 flex-1">
     <div class="max-w-5xl mx-auto">
+
+      <!-- AREA FILTER BAR -->
+      <div id="areaFilterWrapper" class="hidden mb-6">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Filter by Area</span>
+          <span id="areaCountLabel" class="text-[11px] font-semibold text-slate-400"></span>
+        </div>
+        <div id="areaFilterChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
       <div id="loadingState" class="text-center py-16">
         <div class="w-10 h-10 border-4 border-pink-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
         <p class="text-xs font-semibold text-slate-500">Loading spa widgets...</p>
       </div>
+
       <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
         <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><i data-lucide="sparkles" class="w-6 h-6"></i></div>
         <h3 class="text-sm font-bold text-slate-800">No Spa Treatments Found</h3>
         <p class="text-xs text-slate-500 mt-1">Add widgets with category <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-700 font-mono">massage</code> in Supabase.</p>
+        <button type="button" onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-pink-50 text-pink-700 text-xs font-bold hover:bg-pink-100 transition">
+          Reset Filters
+        </button>
       </div>
+
       <div id="widgetsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
     </div>
   </main>
@@ -80,38 +97,140 @@
     const SUPABASE_URL = 'https://riyupzmllltjrelqytwi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
     let allWidgets = [];
+    let selectedArea = 'all';
+
+    function normalizeAreaLabel(item = {}) {
+      const raw = String(item.area || '').trim();
+      if (!raw) return 'Bali';
+      return raw
+        .toLowerCase()
+        .replace(/\b\w/g, ch => ch.toUpperCase());
+    }
 
     async function loadWidgets() {
       const loadingEl = document.getElementById('loadingState');
       const emptyEl = document.getElementById('emptyState');
       try {
-        const { data, error } = await clientSupabase.from('activities_widgets').select('*').eq('category', 'massage').eq('is_active', true).order('created_at', { ascending: false });
+        const { data, error } = await clientSupabase
+          .from('activities_widgets')
+          .select('*')
+          .eq('category', 'massage')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+
         if (error) throw error;
         loadingEl.classList.add('hidden');
-        allWidgets = data || [];
-        document.getElementById('activityCount').innerText = allWidgets.length;
-        if (allWidgets.length === 0) { emptyEl.classList.remove('hidden'); return; }
-        renderWidgets(allWidgets);
+
+        // Deduplikasi ringan berdasarkan id atau title
+        const seen = new Set();
+        allWidgets = (data || []).filter(item => {
+          const key = item.id ?? String(item.title || '').trim().toLowerCase();
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        renderAreaChips(allWidgets);
+
+        if (allWidgets.length === 0) {
+          document.getElementById('activityCount').innerText = '0';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        filterActivities();
       } catch (err) {
         loadingEl.innerHTML = `<p class="text-xs text-rose-600 font-semibold">Failed to load spa widgets.</p>`;
       }
+    }
+
+    function renderAreaChips(list) {
+      const wrapper = document.getElementById('areaFilterWrapper');
+      const chipsContainer = document.getElementById('areaFilterChips');
+      const countLabel = document.getElementById('areaCountLabel');
+
+      const areaCounts = new Map();
+      list.forEach(item => {
+        const area = normalizeAreaLabel(item);
+        areaCounts.set(area, (areaCounts.get(area) || 0) + 1);
+      });
+
+      const sortedAreas = Array.from(areaCounts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+      if (sortedAreas.length <= 1) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      const buttons = [
+        { label: 'All Areas', value: 'all', count: list.length },
+        ...sortedAreas.map(([label, count]) => ({ label, value: label, count }))
+      ];
+
+      chipsContainer.innerHTML = buttons.map(btn => {
+        const isActive = (selectedArea.toLowerCase() === 'all' && btn.value === 'all') ||
+          (selectedArea.toLowerCase() === btn.value.toLowerCase());
+
+        return `
+          <button
+            type="button"
+            onclick="selectArea('${escapeHtml(btn.value)}')"
+            class="flex-shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold border transition whitespace-nowrap ${
+              isActive
+                ? 'bg-pink-600 text-white border-pink-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            ${escapeHtml(btn.label)} <span class="${isActive ? 'text-pink-100' : 'text-slate-400'} ml-1">${btn.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      countLabel.textContent = `${sortedAreas.length} areas`;
+      wrapper.classList.remove('hidden');
+    }
+
+    function selectArea(areaValue) {
+      selectedArea = areaValue || 'all';
+      renderAreaChips(allWidgets);
+      filterActivities();
+    }
+
+    function resetFilters() {
+      selectedArea = 'all';
+      document.getElementById('filterInput').value = '';
+      renderAreaChips(allWidgets);
+      filterActivities();
     }
 
     function renderWidgets(list) {
       const gridEl = document.getElementById('widgetsGrid');
       const emptyEl = document.getElementById('emptyState');
       gridEl.innerHTML = '';
-      if (list.length === 0) { emptyEl.classList.remove('hidden'); return; } else { emptyEl.classList.add('hidden'); }
+
+      document.getElementById('activityCount').innerText = list.length;
+
+      if (list.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      } else {
+        emptyEl.classList.add('hidden');
+      }
+
       list.forEach(item => {
         const cleanInsHtml = (item.widget_code || '').replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '').trim();
+        const areaText = normalizeAreaLabel(item);
+
         const card = document.createElement('div');
         card.className = "bg-white rounded-3xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between";
         card.innerHTML = `
           <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
             <div>
               <h3 class="text-xs font-extrabold text-slate-900 line-clamp-1">${escapeHtml(item.title)}</h3>
-              ${item.area ? `<span class="text-[10px] text-slate-500 font-medium flex items-center gap-1 mt-0.5">📍 ${escapeHtml(item.area)}</span>` : ''}
+              <span class="text-[10px] text-slate-500 font-medium flex items-center gap-1 mt-0.5">📍 ${escapeHtml(areaText)}</span>
             </div>
             <span class="px-2 py-0.5 text-[9px] font-bold uppercase bg-pink-50 text-pink-700 border border-pink-200 rounded-full shrink-0">Spa</span>
           </div>
@@ -119,6 +238,8 @@
         `;
         gridEl.appendChild(card);
       });
+
+      lucide.createIcons();
       initKlookScript();
     }
 
@@ -135,7 +256,13 @@
 
     function filterActivities() {
       const query = document.getElementById('filterInput').value.toLowerCase().trim();
-      const filtered = allWidgets.filter(w => (w.title || '').toLowerCase().includes(query) || (w.area || '').toLowerCase().includes(query));
+      const filtered = allWidgets.filter(w => {
+        const areaLabel = normalizeAreaLabel(w);
+        const areaMatch = selectedArea.toLowerCase() === 'all' || areaLabel.toLowerCase() === selectedArea.toLowerCase();
+        const titleMatch = (w.title || '').toLowerCase().includes(query);
+        const textAreaMatch = (w.area || '').toLowerCase().includes(query);
+        return areaMatch && (!query || titleMatch || textAreaMatch);
+      });
       renderWidgets(filtered);
     }
 
