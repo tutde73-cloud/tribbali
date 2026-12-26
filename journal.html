@@ -23,6 +23,8 @@
     <style>
         body { background-color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
         .glass-nav-dark { background: rgba(15, 23, 42, 0.90); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
 <body class="flex flex-col min-h-screen text-slate-800">
@@ -87,6 +89,11 @@
             </div>
         </div>
 
+        <!-- AREA FILTER CHIPS -->
+        <div id="areaFilterBar" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" aria-label="Filter journal by Bali area">
+            <!-- Dirender otomatis oleh JavaScript -->
+        </div>
+
         <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
             <span id="pageInfoText">Showing page 1</span>
             <span id="totalArticlesText" class="font-mono"></span>
@@ -114,10 +121,30 @@
         const ARTICLES_PER_PAGE = 10;
         const JOURNAL_PAGE_STORAGE_KEY = 'spottribe_journal_page';
         const JOURNAL_SEARCH_STORAGE_KEY = 'spottribe_journal_search';
+        const JOURNAL_AREA_STORAGE_KEY = 'spottribe_journal_area';
+
+        const BALI_AREAS = [
+            'All Areas',
+            'Ubud',
+            'Canggu',
+            'Seminyak',
+            'Uluwatu',
+            'Sanur',
+            'Nusa Penida',
+            'Nusa Lembongan',
+            'Jimbaran',
+            'Nusa Dua',
+            'Kuta',
+            'Legian',
+            'Kintamani',
+            'Amed',
+            'Lovina'
+        ];
 
         let currentPage = 1;
         let totalPages = 1;
         let searchQuery = '';
+        let selectedArea = 'All Areas';
         let searchDebounceTimer = null;
 
         function escapeHtml(str = '') {
@@ -160,9 +187,22 @@
             return (sessionStorage.getItem(JOURNAL_SEARCH_STORAGE_KEY) || '').trim();
         }
 
-        function syncState(page = currentPage, query = searchQuery) {
+        function getSavedArea() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('area')) {
+                const urlArea = (params.get('area') || '').trim();
+                const matched = BALI_AREAS.find(a => a.toLowerCase() === urlArea.toLowerCase());
+                if (matched) return matched;
+            }
+            const savedArea = (sessionStorage.getItem(JOURNAL_AREA_STORAGE_KEY) || '').trim();
+            const matchedSaved = BALI_AREAS.find(a => a.toLowerCase() === savedArea.toLowerCase());
+            return matchedSaved || 'All Areas';
+        }
+
+        function syncState(page = currentPage, query = searchQuery, area = selectedArea) {
             sessionStorage.setItem(JOURNAL_PAGE_STORAGE_KEY, String(page));
             sessionStorage.setItem(JOURNAL_SEARCH_STORAGE_KEY, query);
+            sessionStorage.setItem(JOURNAL_AREA_STORAGE_KEY, area);
 
             const url = new URL(window.location.href);
             if (page <= 1) {
@@ -175,6 +215,12 @@
                 url.searchParams.set('q', query);
             } else {
                 url.searchParams.delete('q');
+            }
+
+            if (area && area !== 'All Areas') {
+                url.searchParams.set('area', area);
+            } else {
+                url.searchParams.delete('area');
             }
 
             window.history.replaceState({}, '', url);
@@ -190,6 +236,66 @@
             }
         }
 
+        function renderAreaFilters() {
+            const bar = document.getElementById('areaFilterBar');
+            if (!bar) return;
+
+            bar.innerHTML = BALI_AREAS.map(area => {
+                const isActive = area === selectedArea;
+                const cls = isActive
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400 hover:text-emerald-700';
+
+                return `
+                    <button
+                        type="button"
+                        data-area="${escapeHtml(area)}"
+                        class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${cls}"
+                    >
+                        ${escapeHtml(area)}
+                    </button>
+                `;
+            }).join('');
+
+            bar.querySelectorAll('button[data-area]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const nextArea = btn.getAttribute('data-area') || 'All Areas';
+                    if (nextArea === selectedArea) return;
+                    selectedArea = nextArea;
+                    currentPage = 1;
+                    renderAreaFilters();
+                    syncState(currentPage, searchQuery, selectedArea);
+                    await loadArticles();
+                });
+            });
+        }
+
+        function buildPageRange(current, total) {
+            if (total <= 7) {
+                return Array.from({ length: total }, (_, i) => i + 1);
+            }
+
+            const pages = [1];
+
+            if (current > 3) {
+                pages.push('...');
+            }
+
+            const start = Math.max(2, current - 1);
+            const end = Math.min(total - 1, current + 1);
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+
+            if (current < total - 2) {
+                pages.push('...');
+            }
+
+            pages.push(total);
+            return pages;
+        }
+
         function renderPagination(totalCount) {
             const nav = document.getElementById('paginationBar');
             const infoText = document.getElementById('pageInfoText');
@@ -198,16 +304,17 @@
             totalPages = Math.max(1, Math.ceil(totalCount / ARTICLES_PER_PAGE));
             if (currentPage > totalPages) {
                 currentPage = totalPages;
-                syncState(currentPage, searchQuery);
+                syncState(currentPage, searchQuery, selectedArea);
             }
 
             const startIdx = totalCount === 0 ? 0 : (currentPage - 1) * ARTICLES_PER_PAGE + 1;
             const endIdx = Math.min(totalCount, currentPage * ARTICLES_PER_PAGE);
 
-            const suffix = searchQuery ? ` for "${searchQuery}"` : '';
+            const areaSuffix = selectedArea && selectedArea !== 'All Areas' ? ` in ${selectedArea}` : '';
+            const searchSuffix = searchQuery ? ` for "${searchQuery}"` : '';
             infoText.textContent = totalCount > 0
-                ? `Showing ${startIdx}–${endIdx}${suffix} (Page ${currentPage} of ${totalPages})`
-                : `No matching articles${suffix}`;
+                ? `Showing ${startIdx}–${endIdx}${areaSuffix}${searchSuffix} (Page ${currentPage} of ${totalPages})`
+                : `No matching articles${areaSuffix}${searchSuffix}`;
             totalText.textContent = totalCount > 0 ? `${totalCount} ${totalCount === 1 ? 'article' : 'articles'}` : '';
 
             if (totalPages <= 1) {
@@ -223,19 +330,25 @@
             const btnNormal = 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:text-emerald-700';
             const btnDisabled = 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed pointer-events-none';
 
+            const pageItems = buildPageRange(currentPage, totalPages);
+
             let html = `
                 <button type="button" onclick="goToPage(${currentPage - 1})" class="${btnBase} ${currentPage <= 1 ? btnDisabled : btnNormal}">
                     ← Prev
                 </button>
             `;
 
-            for (let p = 1; p <= totalPages; p++) {
+            pageItems.forEach(item => {
+                if (item === '...') {
+                    html += `<span class="px-2 py-2 text-xs font-bold text-slate-400 select-none">…</span>`;
+                    return;
+                }
                 html += `
-                    <button type="button" onclick="goToPage(${p})" class="${btnBase} ${p === currentPage ? btnActive : btnNormal}">
-                        ${p}
+                    <button type="button" onclick="goToPage(${item})" class="${btnBase} ${item === currentPage ? btnActive : btnNormal}">
+                        ${item}
                     </button>
                 `;
-            }
+            });
 
             html += `
                 <button type="button" onclick="goToPage(${currentPage + 1})" class="${btnBase} ${currentPage >= totalPages ? btnDisabled : btnNormal}">
@@ -247,9 +360,9 @@
         }
 
         async function goToPage(page, shouldScroll = true) {
-            if (page < 1) return;
+            if (page < 1 || page > totalPages) return;
             currentPage = page;
-            syncState(currentPage, searchQuery);
+            syncState(currentPage, searchQuery, selectedArea);
             await loadArticles();
             if (shouldScroll) {
                 document.getElementById('journalMain')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -272,6 +385,12 @@
                 queryBuilder = queryBuilder.or(`title.ilike.%${cleanTerm}%,description.ilike.%${cleanTerm}%`);
             }
 
+            if (selectedArea && selectedArea !== 'All Areas') {
+                const cleanArea = sanitizeFilterTerm(selectedArea);
+                const slugArea = cleanArea.toLowerCase().replace(/\s+/g, '-');
+                queryBuilder = queryBuilder.or(`title.ilike.%${cleanArea}%,description.ilike.%${cleanArea}%,slug.ilike.%${slugArea}%`);
+            }
+
             const { data: articles, error, count } = await queryBuilder
                 .order('created_at', { ascending: false })
                 .range(from, to);
@@ -286,9 +405,10 @@
             renderPagination(totalCount);
 
             if (!articles || articles.length === 0) {
+                const areaNote = selectedArea !== 'All Areas' ? ` in <strong>${escapeHtml(selectedArea)}</strong>` : '';
                 const emptyMsg = searchQuery
-                    ? `No journal articles found matching "<strong>${escapeHtml(searchQuery)}</strong>".`
-                    : 'No journal articles found yet.';
+                    ? `No journal articles found${areaNote} matching "<strong>${escapeHtml(searchQuery)}</strong>".`
+                    : `No journal articles found${areaNote} yet.`;
                 container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-xs italic">${emptyMsg}</div>`;
                 return;
             }
@@ -357,7 +477,7 @@
                     searchDebounceTimer = setTimeout(async () => {
                         searchQuery = nextQuery;
                         currentPage = 1;
-                        syncState(currentPage, searchQuery);
+                        syncState(currentPage, searchQuery, selectedArea);
                         await loadArticles();
                     }, 300);
                 });
@@ -372,7 +492,7 @@
                         input.value = '';
                         input.focus();
                     }
-                    syncState(currentPage, searchQuery);
+                    syncState(currentPage, searchQuery, selectedArea);
                     await loadArticles();
                 });
             }
@@ -383,9 +503,11 @@
             const hasRenderedCards = container && container.querySelector('.group');
             currentPage = getSavedPage();
             searchQuery = getSavedSearch();
+            selectedArea = getSavedArea();
             const input = document.getElementById('journalSearchInput');
             if (input) input.value = searchQuery;
-            syncState(currentPage, searchQuery);
+            renderAreaFilters();
+            syncState(currentPage, searchQuery, selectedArea);
 
             if (!event.persisted || !hasRenderedCards) {
                 loadArticles();
@@ -394,8 +516,10 @@
 
         currentPage = getSavedPage();
         searchQuery = getSavedSearch();
+        selectedArea = getSavedArea();
         initSearchControls();
-        syncState(currentPage, searchQuery);
+        renderAreaFilters();
+        syncState(currentPage, searchQuery, selectedArea);
         loadArticles();
     </script>
 </body>
