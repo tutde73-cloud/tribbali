@@ -394,14 +394,18 @@
       </div>
 
       <!-- LIST ARTICLES -->
-      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <div id="articlesDirectoryCard" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <h2 class="font-bold text-lg text-slate-900">📁 Managed Journal Articles</h2>
-          <input type="text" id="articleSearch" oninput="fetchAdminArticles()" placeholder="🔍 Search article title..." class="text-xs border border-slate-300 rounded-xl pl-3 pr-3 py-2 bg-slate-50 text-slate-800 focus:outline-none focus:border-indigo-500 w-56 transition">
+          <div>
+            <h2 class="font-bold text-lg text-slate-900">📁 Managed Journal Articles</h2>
+            <p id="articlesPaginationInfo" class="text-[11px] text-slate-500 font-medium mt-0.5">Loading count...</p>
+          </div>
+          <input type="text" id="articleSearch" oninput="onArticleSearchInput()" placeholder="🔍 Search article title..." class="text-xs border border-slate-300 rounded-xl pl-3 pr-3 py-2 bg-slate-50 text-slate-800 focus:outline-none focus:border-indigo-500 w-56 transition">
         </div>
         <div id="adminArticlesContainer" class="space-y-3">
           <p class="text-slate-400 text-xs italic text-center py-6">Loading articles data...</p>
         </div>
+        <nav id="adminArticlesPagination" aria-label="Articles pagination" class="hidden pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 flex-wrap"></nav>
       </div>
     </div>
 
@@ -413,6 +417,11 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_df32CqJ5bqDNCHU4OKGRPQ_7LiJvWV0';
     const ADMIN_USER_ID = '79591f9d-b227-4fc5-9c6c-c7bf6a0234ab';
     const clientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const ARTICLES_ADMIN_PER_PAGE = 10;
+    let currentArticlePage = 1;
+    let totalArticlePages = 1;
+    let articleSearchDebounceTimer = null;
 
     let windowSpotsData = {};
     let windowWidgetsData = {};
@@ -447,7 +456,7 @@
     function loadAllAdminData() {
       fetchAdminSpots();
       fetchAdminWidgets();
-      fetchAdminArticles();
+      fetchAdminArticles(1);
     }
 
     async function applySessionGuard(session) {
@@ -955,16 +964,117 @@
 
 
     // --- ARTICLES / JOURNAL FUNCTIONS ---
-    async function fetchAdminArticles() {
+    function onArticleSearchInput() {
+      clearTimeout(articleSearchDebounceTimer);
+      articleSearchDebounceTimer = setTimeout(() => {
+        fetchAdminArticles(1);
+      }, 250);
+    }
+
+    function buildAdminPageRange(current, total) {
+      if (total <= 7) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+      }
+
+      const pages = [1];
+      if (current > 3) pages.push('...');
+
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      for (let i = start; i <= end; i++) pages.push(i);
+
+      if (current < total - 2) pages.push('...');
+      pages.push(total);
+      return pages;
+    }
+
+    function renderAdminArticlesPagination(totalCount) {
+      const nav = document.getElementById('adminArticlesPagination');
+      const infoEl = document.getElementById('articlesPaginationInfo');
+
+      totalArticlePages = Math.max(1, Math.ceil(totalCount / ARTICLES_ADMIN_PER_PAGE));
+      if (currentArticlePage > totalArticlePages) {
+        currentArticlePage = totalArticlePages;
+      }
+
+      if (infoEl) {
+        if (totalCount === 0) {
+          infoEl.textContent = '0 articles';
+        } else {
+          const startIdx = (currentArticlePage - 1) * ARTICLES_ADMIN_PER_PAGE + 1;
+          const endIdx = Math.min(totalCount, currentArticlePage * ARTICLES_ADMIN_PER_PAGE);
+          infoEl.textContent = `Showing ${startIdx}–${endIdx} of ${totalCount} articles (Page ${currentArticlePage} of ${totalArticlePages})`;
+        }
+      }
+
+      if (!nav) return;
+      if (totalArticlePages <= 1) {
+        nav.classList.add('hidden');
+        nav.innerHTML = '';
+        return;
+      }
+
+      nav.classList.remove('hidden');
+      const baseCls = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer';
+      const activeCls = 'bg-indigo-600 text-white border-indigo-600 shadow-sm';
+      const normalCls = 'bg-white text-slate-700 border-slate-200 hover:border-indigo-400 hover:text-indigo-700';
+      const disabledCls = 'bg-slate-100 text-slate-400 border-slate-200 pointer-events-none';
+
+      const pages = buildAdminPageRange(currentArticlePage, totalArticlePages);
+      let html = `
+        <button type="button" onclick="goToArticlePage(${currentArticlePage - 1})" ${currentArticlePage <= 1 ? 'disabled' : ''} class="${baseCls} ${currentArticlePage <= 1 ? disabledCls : normalCls}">
+          ← Prev
+        </button>
+      `;
+
+      pages.forEach(item => {
+        if (item === '...') {
+          html += `<span class="px-2 py-1.5 text-xs font-bold text-slate-400 select-none">…</span>`;
+          return;
+        }
+        html += `
+          <button type="button" onclick="goToArticlePage(${item})" class="w-9 h-9 rounded-xl text-xs font-bold border transition cursor-pointer ${item === currentArticlePage ? activeCls : normalCls}">
+            ${item}
+          </button>
+        `;
+      });
+
+      html += `
+        <button type="button" onclick="goToArticlePage(${currentArticlePage + 1})" ${currentArticlePage >= totalArticlePages ? 'disabled' : ''} class="${baseCls} ${currentArticlePage >= totalArticlePages ? disabledCls : normalCls}">
+          Next →
+        </button>
+      `;
+
+      nav.innerHTML = html;
+    }
+
+    async function goToArticlePage(page) {
+      if (page < 1 || page > totalArticlePages) return;
+      await fetchAdminArticles(page);
+      document.getElementById('articlesDirectoryCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function fetchAdminArticles(page = currentArticlePage) {
       const container = document.getElementById('adminArticlesContainer');
       const searchQuery = document.getElementById('articleSearch').value.trim();
+      currentArticlePage = Math.max(1, page);
+
+      const from = (currentArticlePage - 1) * ARTICLES_ADMIN_PER_PAGE;
+      const to = from + ARTICLES_ADMIN_PER_PAGE - 1;
 
       try {
-        let query = clientSupabase.from('articles').select('*').order('created_at', { ascending: false });
+        let query = clientSupabase
+          .from('articles')
+          .select('*', { count: 'exact' })
+          .order('created_at', { ascending: false });
+
         if (searchQuery) query = query.ilike('title', `%${searchQuery}%`);
 
-        const { data, error } = await query;
+        const { data, error, count } = await query.range(from, to);
         if (error) throw error;
+
+        const totalCount = typeof count === 'number' ? count : (data ? data.length : 0);
+        renderAdminArticlesPagination(totalCount);
 
         if (!data || data.length === 0) {
           container.innerHTML = `<p class="text-slate-400 text-xs italic text-center py-6">No articles found.</p>`;
@@ -974,11 +1084,16 @@
         windowArticlesData = {};
         data.forEach(a => { windowArticlesData[String(a.id)] = a; });
 
-        container.innerHTML = data.map(item => `
+        container.innerHTML = data.map((item, idx) => {
+          const itemNumber = from + idx + 1;
+          return `
           <div class="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition gap-4">
-            <div class="min-w-0">
-              <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(item.title)}</h4>
-              <p class="text-[11px] text-slate-500 font-medium">🔗 Slug: <code class="text-indigo-600">${escapeHtml(item.slug)}</code> • 📅 ${new Date(item.created_at).toLocaleDateString()}</p>
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="mt-0.5 w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center justify-center shrink-0">${itemNumber}</span>
+              <div class="min-w-0">
+                <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(item.title)}</h4>
+                <p class="text-[11px] text-slate-500 font-medium">🔗 Slug: <code class="text-indigo-600">${escapeHtml(item.slug)}</code> • 📅 ${new Date(item.created_at).toLocaleDateString()}</p>
+              </div>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               <a href="./articles/${encodeURIComponent(item.slug || '')}.html" target="_blank" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-xl transition">View</a>
@@ -986,8 +1101,10 @@
               <button onclick="deleteArticle('${escapeHtml(String(item.id))}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Delete</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       } catch (err) {
+        renderAdminArticlesPagination(0);
         container.innerHTML = `<p class="text-rose-500 text-xs text-center py-6">Failed to load articles.</p>`;
       }
     }
@@ -1092,9 +1209,10 @@
           const { error } = await clientSupabase.from('articles').insert([payload]);
           if (error) throw error;
           alert("Article added successfully!");
+          currentArticlePage = 1;
         }
         resetArticleForm();
-        fetchAdminArticles();
+        await fetchAdminArticles(currentArticlePage);
       } catch (err) {
         alert("Failed to save article: " + (err.message || err));
       } finally {
@@ -1119,7 +1237,7 @@
         alert("Failed to delete article: " + error.message);
         return;
       }
-      fetchAdminArticles();
+      await fetchAdminArticles(currentArticlePage);
     }
 
     function convertToHtml() {
