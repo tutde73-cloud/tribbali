@@ -24,7 +24,12 @@ const STATIC_PAGES = [
   { loc: `${SITE_URL}/tour-activities.html`, changefreq: 'weekly', priority: '0.7' },
   { loc: `${SITE_URL}/water-activities.html`, changefreq: 'weekly', priority: '0.7' },
   { loc: `${SITE_URL}/spa-massage.html`, changefreq: 'weekly', priority: '0.7' },
-  { loc: `${SITE_URL}/community.html`, changefreq: 'weekly', priority: '0.7' }
+  { loc: `${SITE_URL}/community.html`, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${SITE_URL}/about.html`, changefreq: 'monthly', priority: '0.6' },
+  { loc: `${SITE_URL}/terms.html`, changefreq: 'yearly', priority: '0.3' },
+  { loc: `${SITE_URL}/privacy.html`, changefreq: 'yearly', priority: '0.3' },
+  { loc: `${SITE_URL}/disclaimer.html`, changefreq: 'yearly', priority: '0.3' },
+  { loc: `${SITE_URL}/cookie-policy.html`, changefreq: 'yearly', priority: '0.3' }
 ];
 
 function sanitizeSlug(rawSlug = '', fallbackTitle = '') {
