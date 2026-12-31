@@ -17,7 +17,8 @@ const outputDir = path.join(rootDir, 'articles');
 const BALI_AREAS = [
   'sanur', 'jimbaran', 'ubud', 'canggu',
   'seminyak', 'nusa dua', 'uluwatu', 'kuta', 'airport',
-  'nusa penida', 'nusa lembongan', 'kintamani', 'lovina', 'amed', 'legian', 'bingin'
+  'nusa penida', 'nusa lembongan', 'kintamani', 'lovina', 'amed', 'legian', 'bingin',
+  'bedugul', 'munduk', 'sekumpul'
 ];
 
 const AUTO_AREAS = [
@@ -60,6 +61,12 @@ const SPECIAL_WORDS = new Map([
   ['jimbaran', 'Jimbaran'],
   ['legian', 'Legian'],
   ['bingin', 'Bingin'],
+  ['bedugul', 'Bedugul'],
+  ['munduk', 'Munduk'],
+  ['sekumpul', 'Sekumpul'],
+  ['buyan', 'Buyan'],
+  ['tamblingan', 'Tamblingan'],
+  ['kebun raya bedugul', 'Kebun Raya Bedugul'],
   ['padang padang', 'Padang Padang'],
   ['tanah lot', 'Tanah Lot'],
   ['besakih', 'Besakih'],
