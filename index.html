@@ -36,22 +36,36 @@
         "@id": "https://spottribebali.com/#website",
         "url": "https://spottribebali.com/",
         "name": "SpotTribe Bali",
-        "alternateName": ["SpotTribe", "SpotTribe BALI"],
+        "alternateName": ["SpotTribe", "SpotTribeBALI"],
         "description": "Bali travel guide and interactive directory featuring top hotels, private villas, restaurants, beaches, waterfalls, and Bali tours.",
         "inLanguage": "en",
         "publisher": {
           "@id": "https://spottribebali.com/#organization"
+        },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://spottribebali.com/destination-results.html?q={search_term_string}",
+          "query-input": "required name=search_term_string"
         }
       },
       {
         "@type": "Organization",
         "@id": "https://spottribebali.com/#organization",
         "name": "SpotTribe Bali",
+        "alternateName": "SpotTribeBALI",
         "url": "https://spottribebali.com/",
         "logo": {
           "@type": "ImageObject",
           "url": "https://spottribebali.com/favicon.png"
-        }
+        },
+        "areaServed": {
+          "@type": "AdministrativeArea",
+          "name": "Bali, Indonesia"
+        },
+        "sameAs": [
+          "https://www.instagram.com/spottribebali/",
+          "https://www.facebook.com/spottribebali/"
+        ]
       }
     ]
   }
@@ -163,7 +177,7 @@
         <h1 class="font-extrabold text-xs sm:text-sm tracking-tight text-white flex items-center gap-1.5 sm:gap-2 truncate">
           SpotTribe <span class="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent text-[10px] sm:text-[11px] font-mono uppercase px-1.5 sm:px-2 py-0.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 font-bold shrink-0">BALI</span>
         </h1>
-        <p class="text-[9px] sm:text-[10px] text-slate-400 font-medium tracking-wide truncate">Bali Travel Guide & Island Directory</p>
+        <p class="text-[9px] sm:text-[10px] text-slate-400 font-medium tracking-wide truncate">Bali Travel Guide &amp; Island Directory</p>
       </div>
     </div>
     
@@ -175,7 +189,7 @@
 
       <span class="inline-flex items-center px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-inner">
         <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-live mr-1.5 sm:mr-2"></span> 
-        <span id="mapCount" class="font-mono text-xs font-black">0</span> <span class="ml-1 tracking-wider uppercase font-semibold hidden sm:inline">Live Spots</span>
+        <span id="mapCount" class="font-mono text-xs font-black">Curated</span> <span class="ml-1 tracking-wider uppercase font-semibold hidden sm:inline">Bali Spots</span>
       </span>
     </div>
   </header>
@@ -204,10 +218,10 @@
             🌐 All Spots
           </button>
           <button type="button" onclick="openDestinationPage('Ubud')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold glass-chip-light shadow-sm shrink-0 hover:bg-emerald-50 transition-all cursor-pointer">
-            🌿 Ubud Stays & Trips
+            🌿 Ubud Stays &amp; Trips
           </button>
           <button type="button" onclick="openDestinationPage('Canggu')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold glass-chip-light shadow-sm shrink-0 hover:bg-emerald-50 transition-all cursor-pointer">
-            🏄 Canggu Stays & Trips
+            🏄 Canggu Stays &amp; Trips
           </button>
           <button type="button" onclick="openDestinationPage('Nusa Penida')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold glass-chip-light shadow-sm shrink-0 hover:bg-emerald-50 transition-all cursor-pointer">
             🏝️ Nusa Penida
@@ -258,7 +272,7 @@
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-black tracking-tight text-white drop-shadow group-hover:underline">Villas & Houses</span>
+                  <span class="text-sm font-black tracking-tight text-white drop-shadow group-hover:underline">Villas &amp; Houses</span>
                   <span class="px-2 py-0.5 text-[9px] font-extrabold bg-amber-400 text-slate-950 rounded-full shadow">DISCOUNT</span>
                 </div>
                 <div class="text-[11px] text-slate-100 font-medium mt-0.5 drop-shadow">Private Pool &amp; Long-term Stay</div>
@@ -278,7 +292,7 @@
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-black tracking-tight text-white drop-shadow group-hover:underline">Hotels & Resorts</span>
+                  <span class="text-sm font-black tracking-tight text-white drop-shadow group-hover:underline">Hotels &amp; Resorts</span>
                   <span class="px-2 py-0.5 text-[9px] font-extrabold bg-amber-400 text-slate-950 rounded-full shadow">HOT DEAL 🔥</span>
                 </div>
                 <div class="text-[11px] text-slate-100 font-medium mt-0.5 drop-shadow">Beachfront Resorts &amp; Best Rates</div>
@@ -386,7 +400,7 @@
           <a href="./category.html?type=beach" class="flex flex-col justify-between gap-3 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
             <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="sun" class="w-6 h-6"></i></div>
             <div>
-              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Beach & Surf</div>
+              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Beach &amp; Surf</div>
               <div class="text-[10px] text-slate-500 font-medium mt-0.5">Coastal Area</div>
             </div>
           </a>
@@ -401,7 +415,7 @@
             <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="trees" class="w-6 h-6"></i></div>
             <div>
               <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Wildlife</div>
-              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Forest & Fauna</div>
+              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Forest &amp; Fauna</div>
             </div>
           </a>
         </div>
@@ -420,7 +434,7 @@
             </div>
             <div class="relative z-10">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-black tracking-tight text-white group-hover:underline">Car & Transport</span>
+                <span class="text-xs font-black tracking-tight text-white group-hover:underline">Car &amp; Transport</span>
                 <span class="px-1.5 py-0.5 text-[9px] font-extrabold bg-amber-400 text-slate-950 rounded-full animate-bounce shadow">HOT 🔥</span>
               </div>
               <div class="text-[10px] text-emerald-100 font-medium mt-0.5">Private Driver</div>
@@ -431,7 +445,7 @@
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="utensils" class="w-6 h-6"></i></div>
             <div>
               <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Restaurants</div>
-              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Dining & Eats</div>
+              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Dining &amp; Eats</div>
             </div>
           </a>
 
@@ -469,13 +483,13 @@
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="landmark" class="w-6 h-6"></i></div>
             <div>
               <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Temples</div>
-              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Culture & Heritage</div>
+              <div class="text-[10px] text-slate-500 font-medium mt-0.5">Culture &amp; Heritage</div>
             </div>
           </a>
           <a href="./category.html?type=wellness" class="flex flex-col justify-between gap-3 p-4 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-sm text-left group hover:shadow-lg transition-all">
             <div class="w-12 h-12 rounded-2xl bg-lime-50 text-lime-700 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="heart-pulse" class="w-6 h-6"></i></div>
             <div>
-              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Yoga & Spa</div>
+              <div class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">Yoga &amp; Spa</div>
               <div class="text-[10px] text-slate-500 font-medium mt-0.5">Wellness</div>
             </div>
           </a>
@@ -486,7 +500,7 @@
       <section class="space-y-3">
         <div class="text-center px-1">
           <h2 class="text-xs font-black uppercase tracking-widest text-slate-500 inline-flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Community & Social
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Community &amp; Social
           </h2>
         </div>
         
@@ -503,10 +517,10 @@
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <h3 class="font-black text-base text-white tracking-tight">Community & Social Hub</h3>
+                <h3 class="font-black text-base text-white tracking-tight">Community &amp; Social Hub</h3>
                 <span class="text-[9px] font-black uppercase bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow">Active</span>
               </div>
-              <p class="text-[11px] text-emerald-100 font-medium mt-0.5">Real-time Global Chat, Meetups & Surf Sessions across Bali</p>
+              <p class="text-[11px] text-emerald-100 font-medium mt-0.5">Real-time Global Chat, Meetups &amp; Surf Sessions across Bali</p>
             </div>
           </div>
 
@@ -519,7 +533,7 @@
         </a>
       </section>
 
-      <!-- JOURNAL HIGHLIGHTS (DIAMBIL DARI TABEL "articles") -->
+      <!-- JOURNAL HIGHLIGHTS (STATIC SEO FALLBACK + LIVE FROM SUPABASE "articles") -->
       <section class="space-y-4 pt-4">
         <div class="flex items-center justify-between px-1">
           <h2 class="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -531,7 +545,56 @@
         </div>
 
         <div id="journalHighlightsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div class="text-xs text-slate-400 py-4 col-span-full text-center">Loading journal highlights...</div>
+          <a href="./journal.html" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3.5 shadow-sm group hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <span class="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Journal</span>
+              <h3 class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors mt-1.5 line-clamp-2">Explore All Bali Travel Guides</h3>
+            </div>
+            <div class="text-[10px] font-bold text-slate-400 mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span>Read Guides</span>
+              <span class="text-emerald-600 group-hover:translate-x-0.5 transition-transform">→</span>
+            </div>
+          </a>
+          <a href="./category.html?type=beach" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3.5 shadow-sm group hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <span class="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Beaches</span>
+              <h3 class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors mt-1.5 line-clamp-2">Best Beaches &amp; Coastal Spots in Bali</h3>
+            </div>
+            <div class="text-[10px] font-bold text-slate-400 mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span>Browse</span>
+              <span class="text-emerald-600 group-hover:translate-x-0.5 transition-transform">→</span>
+            </div>
+          </a>
+          <a href="./category.html?type=villas" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3.5 shadow-sm group hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <span class="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Stays</span>
+              <h3 class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors mt-1.5 line-clamp-2">Private Pool Villas &amp; Boutique Resorts</h3>
+            </div>
+            <div class="text-[10px] font-bold text-slate-400 mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span>Browse</span>
+              <span class="text-emerald-600 group-hover:translate-x-0.5 transition-transform">→</span>
+            </div>
+          </a>
+          <a href="./category.html?type=waterfall" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3.5 shadow-sm group hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <span class="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Nature</span>
+              <h3 class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors mt-1.5 line-clamp-2">Waterfalls &amp; Hidden Trails in Bali</h3>
+            </div>
+            <div class="text-[10px] font-bold text-slate-400 mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span>Browse</span>
+              <span class="text-emerald-600 group-hover:translate-x-0.5 transition-transform">→</span>
+            </div>
+          </a>
+          <a href="./category.html?type=wellness" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3.5 shadow-sm group hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <span class="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Wellness</span>
+              <h3 class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors mt-1.5 line-clamp-2">Yoga Studios, Spas &amp; Retreats</h3>
+            </div>
+            <div class="text-[10px] font-bold text-slate-400 mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span>Browse</span>
+              <span class="text-emerald-600 group-hover:translate-x-0.5 transition-transform">→</span>
+            </div>
+          </a>
         </div>
       </section>
 
@@ -553,17 +616,19 @@
         <div>
           <div class="flex items-center gap-2 mb-3">
             <div class="w-7 h-7 rounded-xl overflow-hidden bg-slate-800 flex items-center justify-center shrink-0">
-              <img src="./favicon.png" alt="Logo" class="w-full h-full object-cover">
+              <img src="./favicon.png" alt="SpotTribe Bali Logo" class="w-full h-full object-cover">
             </div>
-            <span class="font-extrabold text-white text-sm">SpotTribe BALI</span>
+            <span class="font-extrabold text-white text-sm">SpotTribe Bali</span>
           </div>
           <p class="text-xs leading-relaxed text-slate-400">
             The ultimate verified Bali travel directory and trusted sanctuary for travelers, digital nomads, and expats exploring hotels, villas, restaurants, and tours across Bali.
           </p>
         </div>
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Legals & Policy</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Company &amp; Legals</h3>
           <ul class="space-y-2 text-xs">
+            <li><a href="./about.html" class="hover:text-emerald-400 transition-colors">About Us</a></li>
+            <li><a href="./partner.html" class="hover:text-emerald-400 transition-colors">Partner / List Your Business</a></li>
             <li><a href="./terms.html" class="hover:text-emerald-400 transition-colors">Terms of Service</a></li>
             <li><a href="./privacy.html" class="hover:text-emerald-400 transition-colors">Privacy Policy</a></li>
             <li><a href="./disclaimer.html" class="hover:text-emerald-400 transition-colors">Disclaimer</a></li>
@@ -590,7 +655,7 @@
         </div>
       </div>
       <div class="max-w-5xl mx-auto pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400">
-        <p>Copyright © 2026 SpotTribe BALI. All rights reserved.</p>
+        <p>Copyright © 2026 SpotTribe Bali. All rights reserved.</p>
         <p class="mt-2 sm:mt-0">Curated Bali Travel Guide, Stays &amp; Island Experiences</p>
       </div>
     </footer>
@@ -812,7 +877,10 @@
         if (error) throw error;
 
         allPlaces = places || [];
-        document.getElementById('mapCount').innerText = allPlaces.length;
+        const mapCountEl = document.getElementById('mapCount');
+        if (mapCountEl && allPlaces.length > 0) {
+          mapCountEl.innerText = allPlaces.length;
+        }
         updateAccommodationCoverSlideshows(allPlaces);
         renderMarkers(allPlaces);
       } catch (err) {
@@ -893,11 +961,6 @@
           .limit(5);
 
         if (error || !articles || articles.length === 0) {
-          container.innerHTML = `
-            <div class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3.5 shadow-sm col-span-full text-center text-xs text-slate-500">
-              Belum ada artikel jurnal yang ditemukan di tabel articles.
-            </div>
-          `;
           return;
         }
 
