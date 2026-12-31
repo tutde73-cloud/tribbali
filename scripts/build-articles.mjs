@@ -164,11 +164,22 @@ function stripTags(html = '') {
 }
 
 function formatDescription(raw = '') {
-  const clean = stripTags(raw);
+  const clean = stripTags(raw)
+    .replace(/\[Explore Tours\s*&\s*Tickets\]/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   if (!clean) {
     return 'Explore curated Bali guides, local stays, and island experiences on SpotTribe Bali.';
   }
-  return clean.length > 158 ? `${clean.slice(0, 155).trim()}...` : clean;
+
+  const maxLen = 158;
+  if (clean.length <= maxLen) return clean;
+
+  const slice = clean.slice(0, maxLen);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace > 90 ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[.,;:!?-]+$/, '').trim()}...`;
 }
 
 function extractFirstImage(html = '') {
@@ -212,6 +223,13 @@ function sanitizeSlug(slug = '') {
     .replace(/[^a-z0-9-]/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
+}
+
+function cleanArticleCopyArtifacts(html = '') {
+  return String(html)
+    .replace(/\bBaraong\b/g, 'Barong')
+    .replace(/\s*\[Explore Tours\s*&\s*Tickets\]/gi, '')
+    .replace(/\s+([.,;:!?])/g, '$1');
 }
 
 function repairBrokenAffiliateWidgets(html = '') {
@@ -554,7 +572,7 @@ async function run() {
 
     let contentHtml =
       article.content && String(article.content).trim()
-        ? repairBrokenAffiliateWidgets(String(article.content))
+        ? cleanArticleCopyArtifacts(repairBrokenAffiliateWidgets(String(article.content)))
         : '<p>No content available.</p>';
 
     contentHtml = applyPhrasePillarLinksToHtml(contentHtml, article, articles);
