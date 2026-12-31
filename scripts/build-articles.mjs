@@ -214,6 +214,23 @@ function sanitizeSlug(slug = '') {
     .replace(/^-|-$/g, '');
 }
 
+function repairBrokenAffiliateWidgets(html = '') {
+  return String(html).replace(
+    /<div\b[^>]*class=["'][^"']*aff-widget-slot[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi,
+    (fullMatch, inner) => {
+      if (!/klk-aff-widget/i.test(inner)) return fullMatch;
+
+      const insMatch = inner.match(/<ins\b[^>]*class=["'][^"']*klk-aff-widget[^"']*["'][^>]*>[\s\S]*?<\/ins>/i);
+      if (!insMatch) return fullMatch;
+
+      const cleanIns = insMatch[0].replace(/href=["']\/\/www\.klook\.com\/["']/i, 'href="https://www.klook.com/"');
+      const cleanScript = '<script type="text/javascript" async src="https://affiliate.klook.com/widget/fetch-iframe-init.js"></script>';
+
+      return `<div class="aff-widget-slot">\n${cleanIns}\n${cleanScript}\n</div>`;
+    }
+  );
+}
+
 function normalizeSearchText(article = {}) {
   return `${article.title || ''} ${article.slug || ''}`
     .toLowerCase()
@@ -461,7 +478,7 @@ function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
 
     if (!insertedInMiddle) {
       const anchorLabel = escapeHtmlText(target.cleanTitle);
-      const midSentence = ` For more details, see our ${anchorLabel.toLowerCase()} <a href="${escapeAttr(href)}" style="color: #0d9488; text-decoration: underline; font-weight: 500;">guide</a>.`;
+      const midSentence = ` For more details, see our ${anchorLabel} <a href="${escapeAttr(href)}" style="color: #0d9488; text-decoration: underline; font-weight: 500;">guide</a>.`;
       const sentences = entry.inner.match(/[^.!?]+[.!?]+(?:\s|$)/g);
       if (sentences && sentences.length >= 2) {
         const midIdx = Math.floor(sentences.length / 2);
@@ -537,7 +554,7 @@ async function run() {
 
     let contentHtml =
       article.content && String(article.content).trim()
-        ? String(article.content)
+        ? repairBrokenAffiliateWidgets(String(article.content))
         : '<p>No content available.</p>';
 
     contentHtml = applyPhrasePillarLinksToHtml(contentHtml, article, articles);
