@@ -145,6 +145,17 @@ function escapeHtmlText(str = '') {
     .replace(/>/g, '&gt;');
 }
 
+function escapeJsonString(str = '') {
+  return JSON.stringify(String(str ?? '')).slice(1, -1);
+}
+
+function toIsoDate(value = '', fallback = '') {
+  if (!value) return fallback;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return d.toISOString().slice(0, 10);
+}
+
 function stripTags(html = '') {
   return String(html)
     .replace(/<[^>]*>?/gm, ' ')
@@ -466,9 +477,10 @@ function injectMeshInlineLinks(contentHtml = '', currentArticle, allArticles) {
   }
 
   let currentPIndex = 0;
-  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, () => {
+  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (fullMatch) => {
     const idx = currentPIndex++;
     const updated = paragraphUpdates.get(idx);
+    if (!updated) return fullMatch;
     return `<p${updated.attrs}>${updated.inner}</p>`;
   });
 }
@@ -507,6 +519,7 @@ async function run() {
   }
 
   const generatedFiles = new Set();
+  const buildFallbackDate = new Date().toISOString().slice(0, 10);
 
   for (const article of articles) {
     const slug = sanitizeSlug(article.slug || '');
@@ -519,6 +532,8 @@ async function run() {
     const canonicalUrl = `${SITE_URL}/articles/${slug}.html`;
     const coverImage = resolveCoverImage(article);
     const dateBadge = formatDateBadge(article.created_at);
+    const datePublishedIso = toIsoDate(article.created_at, buildFallbackDate);
+    const dateModifiedIso = toIsoDate(article.updated_at, datePublishedIso);
 
     let contentHtml =
       article.content && String(article.content).trim()
@@ -528,14 +543,27 @@ async function run() {
     contentHtml = applyPhrasePillarLinksToHtml(contentHtml, article, articles);
     contentHtml = injectMeshInlineLinks(contentHtml, article, articles);
 
-    const html = template
+    let html = template
       .replaceAll('{{TITLE}}', escapeHtmlText(titleText))
+      .replaceAll('{{TITLE_JSON}}', escapeJsonString(titleText))
       .replaceAll('{{DESCRIPTION}}', escapeAttr(descText))
+      .replaceAll('{{DESCRIPTION_JSON}}', escapeJsonString(descText))
       .replaceAll('{{CANONICAL_URL}}', escapeAttr(canonicalUrl))
       .replaceAll('{{IMAGE}}', escapeAttr(coverImage))
       .replaceAll('{{DATE}}', escapeHtmlText(dateBadge))
-      .replaceAll('{{CONTENT}}', contentHtml)
-      .replace('<body ', `<body data-article-slug="${escapeAttr(slug)}" `);
+      .replaceAll('{{DATE_PUBLISHED}}', datePublishedIso)
+      .replaceAll('{{DATE_MODIFIED}}', dateModifiedIso)
+      .replaceAll('{{SLUG}}', escapeAttr(slug))
+      .replaceAll('{{CONTENT}}', contentHtml);
+
+    if (/data-article-slug=["'][^"']*["']/i.test(html)) {
+      html = html.replace(
+        /data-article-slug=["'][^"']*["']/i,
+        `data-article-slug="${escapeAttr(slug)}"`
+      );
+    } else {
+      html = html.replace('<body ', `<body data-article-slug="${escapeAttr(slug)}" `);
+    }
 
     const fileName = `${slug}.html`;
     await fs.writeFile(path.join(outputDir, fileName), html, 'utf8');
