@@ -127,6 +127,19 @@ function escapeHtmlText(str = '') {
     .replace(/>/g, '&gt;');
 }
 
+function escapeJsonString(str = '') {
+  return JSON.stringify(String(str ?? '')).slice(1, -1);
+}
+
+function sanitizeDescriptionHtml(rawHtml = '') {
+  const str = String(rawHtml || '').trim();
+  if (!str) return '';
+  return str
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/\son\w+\s*=\s*(['"]).*?\1/gi, '')
+    .replace(/javascript:/gi, '');
+}
+
 function stripTags(html = '') {
   return String(html)
     .replace(/<[^>]*>?/gm, ' ')
@@ -241,6 +254,9 @@ async function run() {
     const slug = sanitizeSlug(spot.slug, spot.name);
     if (!slug) continue;
 
+    const fileName = `${slug}.html`;
+    if (generatedFiles.has(fileName)) continue;
+
     const cleanName = toTitleCase(spot.name || 'Bali Spot');
     const cleanLocation = toTitleCase(spot.area || spot.regency || 'Bali');
     const cleanCategory = toTitleCase(spot.category || 'Spot');
@@ -253,9 +269,10 @@ async function run() {
     const mapEmbedUrl = `https://maps.google.com/maps?q=${querySearch}&z=16&output=embed`;
     const mapSearchUrl = `https://www.google.com/maps/search/?api=1&query=${querySearch}`;
 
+    const cleanDescription = sanitizeDescriptionHtml(spot.description || '');
     const descriptionHtml =
-      spot.description && String(spot.description).trim()
-        ? String(spot.description)
+      cleanDescription
+        ? cleanDescription
         : `<p>Enjoy authentic island vibes at ${escapeHtmlText(cleanName)} in ${escapeHtmlText(cleanLocation)}.</p>`;
 
     const amenitiesHtml = buildAmenitiesHtml(spot.amenity || '');
@@ -263,10 +280,14 @@ async function run() {
     const html = template
       .replaceAll('{{SLUG}}', escapeAttr(slug))
       .replaceAll('{{NAME}}', escapeHtmlText(cleanName))
+      .replaceAll('{{NAME_JSON}}', escapeJsonString(cleanName))
       .replaceAll('{{TITLE}}', escapeHtmlText(metaTitle))
+      .replaceAll('{{TITLE_JSON}}', escapeJsonString(metaTitle))
       .replaceAll('{{LOCATION}}', escapeHtmlText(cleanLocation))
+      .replaceAll('{{LOCATION_JSON}}', escapeJsonString(cleanLocation))
       .replaceAll('{{CATEGORY}}', escapeHtmlText(cleanCategory))
       .replaceAll('{{DESCRIPTION}}', escapeAttr(descText))
+      .replaceAll('{{DESCRIPTION_JSON}}', escapeJsonString(descText))
       .replaceAll('{{CANONICAL_URL}}', escapeAttr(canonicalUrl))
       .replaceAll('{{IMAGE}}', escapeAttr(coverImage))
       .replaceAll('{{MAP_EMBED_URL}}', escapeAttr(mapEmbedUrl))
@@ -274,7 +295,6 @@ async function run() {
       .replaceAll('{{DESCRIPTION_HTML}}', descriptionHtml)
       .replaceAll('{{AMENITIES_HTML}}', amenitiesHtml);
 
-    const fileName = `${slug}.html`;
     await fs.writeFile(path.join(outputDir, fileName), html, 'utf8');
     generatedFiles.add(fileName);
   }
