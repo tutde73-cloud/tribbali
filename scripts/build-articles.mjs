@@ -79,6 +79,13 @@ const SPECIAL_WORDS = new Map([
   ['2027', '2027']
 ]);
 
+function stripTitlePrefix(raw = '') {
+  return String(raw || '')
+    .replace(/^title:\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function capitalizeWordToken(token = '') {
   if (!token) return token;
   const lower = token.toLowerCase();
@@ -89,7 +96,7 @@ function capitalizeWordToken(token = '') {
 }
 
 function toTitleCase(rawTitle = '') {
-  const cleaned = String(rawTitle || '').replace(/\s+/g, ' ').trim();
+  const cleaned = stripTitlePrefix(rawTitle);
   if (!cleaned) return 'Bali Travel Guide';
 
   let withPhrases = cleaned.toLowerCase();
@@ -227,6 +234,7 @@ function sanitizeSlug(slug = '') {
   return String(slug)
     .toLowerCase()
     .trim()
+    .replace(/^title-+/i, '')
     .replace(/[^a-z0-9-]/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
@@ -257,7 +265,7 @@ function repairBrokenAffiliateWidgets(html = '') {
 }
 
 function normalizeSearchText(article = {}) {
-  return `${article.title || ''} ${article.slug || ''}`
+  return `${stripTitlePrefix(article.title || '')} ${sanitizeSlug(article.slug || '')}`
     .toLowerCase()
     .replace(/-/g, ' ');
 }
@@ -277,7 +285,7 @@ function findAutoPillarForArea(area, allArticles) {
   if (areaArticles.length === 0) return null;
 
   const scored = areaArticles.map(art => {
-    const titleLower = String(art.title || '').toLowerCase();
+    const titleLower = stripTitlePrefix(art.title || '').toLowerCase();
     let score = 0;
 
     PILLAR_INDICATORS.forEach(word => {
@@ -564,10 +572,11 @@ async function run() {
   const buildFallbackDate = new Date().toISOString().slice(0, 10);
 
   for (const article of articles) {
-    const slug = sanitizeSlug(article.slug || '');
+    const cleanRawTitle = stripTitlePrefix(article.title || 'Bali Travel Guide');
+    const slug = sanitizeSlug(article.slug || cleanRawTitle);
     if (!slug) continue;
 
-    const titleText = toTitleCase(article.title || 'Bali Travel Guide');
+    const titleText = toTitleCase(cleanRawTitle);
     const descText = formatDescription(
       article.description || article.summary || article.content || ''
     );
