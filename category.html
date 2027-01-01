@@ -141,7 +141,7 @@
         <div class="flex items-center gap-3 pt-1">
           <a href="https://spottribebali.com" target="_blank" rel="noopener noreferrer" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-white hover:bg-slate-700 transition cursor-pointer"><i data-lucide="globe" class="w-4 h-4"></i></a>
           <a href="./messages.html" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-white hover:bg-slate-700 transition cursor-pointer"><i data-lucide="message-square" class="w-4 h-4"></i></a>
-          <a href="mailto:support@spottribebali.com" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-white hover:bg-slate-700 transition cursor-pointer"><i data-lucide="mail" class="w-4 h-4"></i></a>
+          <a href="mailto:spottribebali@gmail.com" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-white hover:bg-slate-700 transition cursor-pointer"><i data-lucide="mail" class="w-4 h-4"></i></a>
         </div>
       </div>
 
@@ -161,6 +161,61 @@
 
     const DEFAULT_CHALLENGE_IMAGE = 'https://riyupzmllltjrelqytwi.supabase.co/storage/v1/object/public/spot-images/IMG_2449.jpeg';
     const BASE_CATEGORY_URL = 'https://spottribebali.com/category.html';
+
+    const CATEGORY_SEO_META = {
+      cafe: {
+        heading: 'Best Restaurants & Cafes in Bali',
+        description: 'Discover specialty coffee shops, brunch spots, warungs, and dining rooms across Canggu, Ubud, Seminyak, and Uluwatu.'
+      },
+      medical: {
+        heading: 'Medical Clinics & Hospitals in Bali',
+        description: 'Find trusted 24-hour clinics, hospitals, pharmacies, and medical centers in Bali for travelers, expats, and residents.'
+      },
+      villas: {
+        heading: 'Private Pool Villas & Stays in Bali',
+        description: 'Browse private pool villas, tropical retreats, and long-stay houses across Bali’s favorite neighborhoods.'
+      },
+      coliving: {
+        heading: 'Coliving Spaces & Remote Work Stays in Bali',
+        description: 'Compare community coliving hubs, work-friendly suites, and flexible stays for digital nomads in Bali.'
+      },
+      hotel: {
+        heading: 'Best Hotels & Resorts in Bali',
+        description: 'Explore boutique hotels, beachfront resorts, and comfortable stays across Bali’s top coastal and inland areas.'
+      },
+      beach: {
+        heading: 'Best Beaches & Coves in Bali',
+        description: 'Plan beach days from broad golden bays to hidden limestone coves across the Bukit Peninsula, Uluwatu, and beyond.'
+      },
+      beachclub: {
+        heading: 'Beach Clubs & Sunset Lounges in Bali',
+        description: 'Check out oceanfront daybeds, sunset bars, and coastal music venues around Seminyak, Canggu, and Uluwatu.'
+      },
+      nightclub: {
+        heading: 'Nightlife, Bars & Clubs in Bali',
+        description: 'Explore late-night lounges, cocktail bars, and dance floors across Bali’s main entertainment districts.'
+      },
+      waterfall: {
+        heading: 'Bali Waterfalls Guide: Best Cascades & Trails',
+        description: 'Locate scenic waterfalls across North, Central, and East Bali with trail context and practical visit notes.'
+      },
+      temple: {
+        heading: 'Sacred Temples & Cultural Landmarks in Bali',
+        description: 'Visit sea temples, mountain sanctuaries, and cultural heritage sites across Bali with etiquette guidance.'
+      },
+      wellness: {
+        heading: 'Wellness, Yoga & Spa Sanctuaries in Bali',
+        description: 'Unwind with Balinese massage, breathwork, sound healing, and holistic wellness spaces across Bali.'
+      },
+      wildlife: {
+        heading: 'Wildlife Parks & Nature Sanctuaries in Bali',
+        description: 'Discover bird parks, monkey forests, turtle conservation stops, and nature sanctuaries around Bali.'
+      },
+      volcano: {
+        heading: 'Volcano Viewpoints & Sunrise Treks in Bali',
+        description: 'Plan Mount Batur and Mount Agung viewpoints, crater rim drives, and highland stops in Kintamani and East Bali.'
+      }
+    };
 
     const urlParams = new URLSearchParams(window.location.search);
     const categoryType = (urlParams.get('type') || '').trim();
@@ -207,6 +262,47 @@
       };
 
       return aliases[clean] || clean;
+    }
+
+    function applyCategorySeo(areaLabel = 'all') {
+      const titleEl = document.getElementById('categoryTitle');
+      const hasArea = areaLabel && areaLabel.toLowerCase() !== 'all';
+      const meta = CATEGORY_SEO_META[normalizedType];
+
+      let baseHeading = 'Category Directory';
+      let baseDesc = 'Explore curated spots, cafes, and hidden gems across Bali with SpotTribe Bali.';
+
+      if (meta) {
+        baseHeading = meta.heading;
+        baseDesc = meta.description;
+      } else if (categoryType) {
+        const cleanLabel = categoryType.replace(/[-_]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+        baseHeading = `${cleanLabel} in Bali`;
+        baseDesc = `Explore curated ${cleanLabel.toLowerCase()} listings and local recommendations across Bali on SpotTribe Bali.`;
+      } else if (searchQuery) {
+        baseHeading = `Search: "${searchQuery}"`;
+        baseDesc = `Search results for "${searchQuery}" across Bali stays, dining, and attractions on SpotTribe Bali.`;
+      }
+
+      const displayHeading = hasArea ? `${baseHeading} · ${areaLabel}` : baseHeading;
+      const seoTitle = `${displayHeading} — SpotTribe Bali`;
+      const seoDesc = hasArea ? `${baseDesc.replace(/\.$/, '')} — focused on ${areaLabel}.` : baseDesc;
+
+      const params = new URLSearchParams();
+      if (categoryType) params.set('type', normalizedType);
+      if (hasArea) params.set('area', areaLabel);
+      const canonicalUrl = params.toString()
+        ? `${BASE_CATEGORY_URL}?${params.toString()}`
+        : BASE_CATEGORY_URL;
+
+      titleEl.innerText = displayHeading;
+      document.title = seoTitle;
+      document.getElementById('metaTitle').innerText = seoTitle;
+      document.getElementById('metaDesc').setAttribute('content', seoDesc);
+      document.getElementById('ogTitle').setAttribute('content', seoTitle);
+      document.getElementById('ogDesc').setAttribute('content', seoDesc);
+      document.getElementById('canonicalLink').setAttribute('href', canonicalUrl);
+      document.getElementById('ogUrl').setAttribute('content', canonicalUrl);
     }
 
     // Cek apakah kategori saat ini termasuk Akomodasi & Living (villas, coliving, hotel)
@@ -295,17 +391,7 @@
 
     function applyAreaFilterAndRender() {
       const container = document.getElementById('spotsContainer');
-      const titleEl = document.getElementById('categoryTitle');
-
-      let pageHeading = 'Category Directory';
-      if (categoryType) {
-        pageHeading = selectedArea.toLowerCase() !== 'all'
-          ? `${categoryType} · ${selectedArea}`
-          : `${categoryType} Spots`;
-      } else if (searchQuery) {
-        pageHeading = `Search: "${searchQuery}"`;
-      }
-      titleEl.innerText = pageHeading;
+      applyCategorySeo(selectedArea);
 
       let filtered = [...baseCategoryPlaces];
       if (selectedArea.toLowerCase() !== 'all') {
@@ -336,31 +422,8 @@
     }
 
     async function loadCategorySpots() {
-      const titleEl = document.getElementById('categoryTitle');
       const container = document.getElementById('spotsContainer');
-
-      let pageHeading = "Category Directory";
-      if (categoryType) {
-        pageHeading = `${categoryType} Spots`;
-      } else if (searchQuery) {
-        pageHeading = `Search: "${searchQuery}"`;
-      }
-      
-      titleEl.innerText = pageHeading;
-
-      const seoTitle = `${pageHeading} — SpotTribe Bali`;
-      const seoDesc = `Explore the best curated ${categoryType || 'Bali'} spots, cafes, and hidden gems for digital nomads and expats.`;
-      const canonicalUrl = categoryType
-        ? `${BASE_CATEGORY_URL}?type=${encodeURIComponent(normalizedType)}`
-        : BASE_CATEGORY_URL;
-      
-      document.title = seoTitle;
-      document.getElementById('metaTitle').innerText = seoTitle;
-      document.getElementById('metaDesc').setAttribute('content', seoDesc);
-      document.getElementById('ogTitle').setAttribute('content', seoTitle);
-      document.getElementById('ogDesc').setAttribute('content', seoDesc);
-      document.getElementById('canonicalLink').setAttribute('href', canonicalUrl);
-      document.getElementById('ogUrl').setAttribute('content', canonicalUrl);
+      applyCategorySeo('all');
 
       try {
         const { data: places, error } = await clientSupabase.from('places').select('*').range(0, 1999);
