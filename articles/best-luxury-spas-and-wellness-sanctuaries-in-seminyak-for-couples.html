@@ -2,12 +2,12 @@
 <html lang="en" class="scroll-smooth">
 <head>
     <!-- Google Tag Manager -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TVLDW7GT"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-    </script>
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TVLDW7GT');</script>
+    <!-- End Google Tag Manager -->
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -413,7 +413,9 @@
 
         const BALI_AREAS = [
             'sanur', 'jimbaran', 'ubud', 'canggu',
-            'seminyak', 'nusa dua', 'uluwatu', 'kuta', 'airport'
+            'seminyak', 'nusa dua', 'uluwatu', 'kuta', 'airport',
+            'nusa lembongan', 'nusa penida', 'nusa ceningan',
+            'amed', 'lovina', 'kintamani', 'legian', 'bingin'
         ];
 
         let cachedVillas = [];
@@ -447,6 +449,7 @@
             return String(text)
                 .toLowerCase()
                 .trim()
+                .replace(/^title-+/i, '')
                 .replace(/[^\w\s-]/g, '')
                 .replace(/[\s_-]+/g, '-')
                 .replace(/^-+|-+$/g, '');
@@ -492,13 +495,14 @@
             }
         }
 
-        function resolvePlaceDetailUrl(place) {
-            const slug = place.slug ? String(place.slug).trim() : createSlug(place.name || '');
+        function resolvePlaceDetailUrl(place = {}) {
+            const rawSlug = place.slug ? String(place.slug).trim() : createSlug(place.name || '');
+            const slug = createSlug(rawSlug);
             if (slug) {
-                return `${SPOT_DETAIL_PAGE}?slug=${encodeURIComponent(slug)}`;
+                return `../spots/${encodeURIComponent(slug)}.html`;
             }
-            if (place.id !== undefined && place.id !== null) {
-                return `${SPOT_DETAIL_PAGE}?id=${encodeURIComponent(place.id)}`;
+            if (place.id !== undefined && place.id !== null && String(place.id).trim() !== '') {
+                return `${SPOT_DETAIL_PAGE}?id=${encodeURIComponent(String(place.id).trim())}`;
             }
             return SPOT_DETAIL_PAGE;
         }
